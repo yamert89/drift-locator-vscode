@@ -1,0 +1,116 @@
+{
+  "name": "drift-locator",
+  "displayName": "Drift Locator",
+  "description": "Database schema comparison across different instances",
+  "version": "1.0.0",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onView:driftLocator.connections"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "driftLocator.addConnection",
+        "title": "Add Connection",
+        "icon": "$(add)"
+      },
+      {
+        "command": "driftLocator.editConnection",
+        "title": "Edit Connection",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "driftLocator.deleteConnection",
+        "title": "Delete Connection",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "driftLocator.compareConnections",
+        "title": "Compare",
+        "icon": "$(git-compare)"
+      },
+      {
+        "command": "driftLocator.refreshConnections",
+        "title": "Refresh",
+        "icon": "$(refresh)"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "driftLocator",
+          "title": "Drift Locator",
+          "icon": "resources/icons/logo.svg"
+        }
+      ]
+    },
+    "views": {
+      "driftLocator": [
+        {
+          "id": "driftLocator.connections",
+          "name": "Connections",
+          "canSelectMany": true
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "driftLocator.addConnection",
+          "when": "view == driftLocator.connections",
+          "group": "navigation@1"
+        },
+        {
+          "command": "driftLocator.compareConnections",
+          "when": "view == driftLocator.connections",
+          "group": "navigation@2"
+        },
+        {
+          "command": "driftLocator.refreshConnections",
+          "when": "view == driftLocator.connections",
+          "group": "navigation@3"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "driftLocator.editConnection",
+          "when": "view == driftLocator.connections && viewItem == connection",
+          "group": "inline@1"
+        },
+        {
+          "command": "driftLocator.deleteConnection",
+          "when": "view == driftLocator.connections && viewItem == connection",
+          "group": "inline@2"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "pretest": "npm run compile",
+    "test": "jest",
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@types/jest": "^29.5.12",
+    "@types/node": "^20.11.0",
+    "@types/pg": "^8.11.0",
+    "@types/vscode": "^1.85.0",
+    "@typescript-eslint/eslint-plugin": "^6.19.0",
+    "@typescript-eslint/parser": "^6.19.0",
+    "eslint": "^8.56.0",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.1.2",
+    "typescript": "^5.3.3"
+  },
+  "dependencies": {
+    "pg": "^8.11.3"
+  }
+}

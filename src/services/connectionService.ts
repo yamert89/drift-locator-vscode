@@ -153,10 +153,8 @@ export class ConnectionService {
                 this.connections.set(conn.id, conn);
                 if (conn.savePassword) {
                     this.secretService.getPassword(conn.id).then(pwd => {
-                        if (pwd) {
-                            const updated = { ...conn, password: pwd };
-                            this.connections.set(conn.id, updated);
-                        }
+                        const updated = { ...conn, password: pwd };
+                        this.connections.set(conn.id, updated);
                     }).catch(() => { /* ignore */ });
                 }
             }
@@ -173,9 +171,7 @@ export class ConnectionService {
             this.lastConnection = conn;
             if (conn.savePassword) {
                 this.secretService.getPassword(conn.id).then(pwd => {
-                    if (pwd) {
-                        this.lastConnection = { ...conn, password: pwd };
-                    }
+                    this.lastConnection = { ...conn, password: pwd };
                 }).catch(() => { /* ignore */ });
             }
         } catch {

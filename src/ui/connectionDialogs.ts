@@ -76,7 +76,7 @@ export async function runAddConnectionWizard(
         database: database.trim(),
         schema: schema.trim(),
         username: username.trim(),
-        password: password.trim() || undefined,
+        password: password.trim(),
         savePassword: savePasswordPick === 'Yes',
         isValid: true,
         dbType: 'postgresql',
@@ -160,7 +160,7 @@ export async function runEditConnectionWizard(
         database: database.trim(),
         schema: schema.trim(),
         username: username.trim(),
-        password: password.trim() || undefined,
+        password: password.trim(),
         savePassword: savePasswordPick === 'Yes',
         isValid: connection.isValid,
         dbType: connection.dbType,
@@ -171,27 +171,25 @@ export async function runPasswordPrompt(
     source: DbConnection,
     target: DbConnection
 ): Promise<{ sourcePassword?: string; targetPassword?: string } | undefined> {
-    let sourcePassword: string | undefined = source.password;
-    let targetPassword: string | undefined = target.password;
+    let sourcePassword: string | undefined = source.savePassword ? source.password : undefined;
+    let targetPassword: string | undefined = target.savePassword ? target.password : undefined;
 
-    if (!sourcePassword) {
+    if (!source.savePassword) {
         const pwd = await vscode.window.showInputBox({
             prompt: `${source.name} password`,
             password: true,
-            validateInput: (value) => value.trim() ? undefined : 'Password is required',
         });
         if (pwd === undefined) { return undefined; }
-        sourcePassword = pwd.trim();
+        sourcePassword = pwd.trim() || undefined;
     }
 
-    if (!targetPassword) {
+    if (!target.savePassword) {
         const pwd = await vscode.window.showInputBox({
             prompt: `${target.name} password`,
             password: true,
-            validateInput: (value) => value.trim() ? undefined : 'Password is required',
         });
         if (pwd === undefined) { return undefined; }
-        targetPassword = pwd.trim();
+        targetPassword = pwd.trim() || undefined;
     }
 
     return { sourcePassword, targetPassword };

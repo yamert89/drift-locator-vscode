@@ -7,7 +7,7 @@ export class SecretService {
 
     async savePassword(connectionId: string, password: string | undefined): Promise<void> {
         const key = PREFIX + connectionId;
-        if (password) {
+        if (password !== undefined) {
             await this.secrets.store(key, password);
         } else {
             await this.secrets.delete(key);

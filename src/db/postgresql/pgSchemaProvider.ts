@@ -60,7 +60,7 @@ export class PgSchemaProvider implements SchemaProvider {
         try {
             await fetcher();
         } catch (e) {
-            // ignore errors for individual object types
+            console.warn(`Failed to fetch ${objectType}:`, e);
         }
     }
 

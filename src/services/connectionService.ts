@@ -150,12 +150,16 @@ export class ConnectionService {
             const list: DbConnection[] = JSON.parse(data);
             this.connections.clear();
             for (const conn of list) {
-                this.connections.set(conn.id, conn);
                 if (conn.savePassword) {
-                    this.secretService.getPassword(conn.id).then(pwd => {
-                        const updated = { ...conn, password: pwd };
-                        this.connections.set(conn.id, updated);
-                    }).catch(() => { /* ignore */ });
+                    try {
+                        const pwd = await this.secretService.getPassword(conn.id);
+                        this.connections.set(conn.id, { ...conn, password: pwd });
+                    } catch {
+                        // password not found, keep without password
+                        this.connections.set(conn.id, conn);
+                    }
+                } else {
+                    this.connections.set(conn.id, conn);
                 }
             }
         } catch {
@@ -168,11 +172,16 @@ export class ConnectionService {
         try {
             const data = await fs.promises.readFile(file, 'utf-8');
             const conn: DbConnection = JSON.parse(data);
-            this.lastConnection = conn;
             if (conn.savePassword) {
-                this.secretService.getPassword(conn.id).then(pwd => {
+                try {
+                    const pwd = await this.secretService.getPassword(conn.id);
                     this.lastConnection = { ...conn, password: pwd };
-                }).catch(() => { /* ignore */ });
+                } catch {
+                    // password not found, keep without password
+                    this.lastConnection = conn;
+                }
+            } else {
+                this.lastConnection = conn;
             }
         } catch {
             // ignore

@@ -167,30 +167,44 @@ export async function runEditConnectionWizard(
     };
 }
 
+async function promptConnectionPassword(
+    connection: DbConnection
+): Promise<{ password?: string; cancelled: boolean }> {
+    let password: string | undefined = connection.savePassword
+        ? connection.password
+        : undefined;
+
+    if (connection.savePassword && password === undefined) {
+        const pwd = await vscode.window.showInputBox({
+            prompt: `${connection.name} password (saved password missing)`,
+            password: true,
+        });
+        if (pwd === undefined) { return { cancelled: true }; }
+        password = pwd.trim() || undefined;
+    } else if (!connection.savePassword) {
+        const pwd = await vscode.window.showInputBox({
+            prompt: `${connection.name} password`,
+            password: true,
+        });
+        if (pwd === undefined) { return { cancelled: true }; }
+        password = pwd.trim() || undefined;
+    }
+
+    return { password, cancelled: false };
+}
+
 export async function runPasswordPrompt(
     source: DbConnection,
     target: DbConnection
 ): Promise<{ sourcePassword?: string; targetPassword?: string } | undefined> {
-    let sourcePassword: string | undefined = source.savePassword ? source.password : undefined;
-    let targetPassword: string | undefined = target.savePassword ? target.password : undefined;
+    const sourceResult = await promptConnectionPassword(source);
+    if (sourceResult.cancelled) { return undefined; }
 
-    if (!source.savePassword) {
-        const pwd = await vscode.window.showInputBox({
-            prompt: `${source.name} password`,
-            password: true,
-        });
-        if (pwd === undefined) { return undefined; }
-        sourcePassword = pwd.trim() || undefined;
-    }
+    const targetResult = await promptConnectionPassword(target);
+    if (targetResult.cancelled) { return undefined; }
 
-    if (!target.savePassword) {
-        const pwd = await vscode.window.showInputBox({
-            prompt: `${target.name} password`,
-            password: true,
-        });
-        if (pwd === undefined) { return undefined; }
-        targetPassword = pwd.trim() || undefined;
-    }
-
-    return { sourcePassword, targetPassword };
+    return {
+        sourcePassword: sourceResult.password,
+        targetPassword: targetResult.password,
+    };
 }

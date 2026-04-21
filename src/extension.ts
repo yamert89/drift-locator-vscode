@@ -8,7 +8,7 @@ import { PgSchemaProvider } from './db/postgresql/pgSchemaProvider';
 import { PgConnectionTester } from './db/postgresql/pgConnectionTester';
 import { PgMeta } from './db/postgresql/pgMeta';
 
-export function activate(context: vscode.ExtensionContext): void {
+export async function activate(context: vscode.ExtensionContext): Promise<void> {
   // Register PostgreSQL provider (extensible point for future DBMS)
   registerProvider('postgresql', {
     schemaProvider: new PgSchemaProvider(),
@@ -18,13 +18,14 @@ export function activate(context: vscode.ExtensionContext): void {
 
   const secretService = new SecretService(context.secrets);
   const connectionService = new ConnectionService(context, secretService);
+  await connectionService.initialize();
   const treeProvider = new ConnectionTreeProvider(connectionService);
   const treeView = vscode.window.createTreeView('driftLocator.connections', {
     treeDataProvider: treeProvider,
     canSelectMany: true,
   });
 
-  const commands = registerCommands(context, connectionService, treeProvider, treeView);
+  const commands = registerCommands(context, connectionService, treeView);
   context.subscriptions.push(treeView, ...commands);
 }
 

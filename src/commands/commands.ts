@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
 import { ConnectionService } from '../services/connectionService';
-import { ConnectionTreeProvider, ConnectionItem } from '../ui/connectionTreeProvider';
+import { ConnectionItem } from '../ui/connectionTreeProvider';
 import {
   runAddConnectionWizard,
   runEditConnectionWizard,
@@ -15,7 +15,6 @@ import { exportSchemaToFile } from '../core/diffExporter';
 export function registerCommands(
   context: vscode.ExtensionContext,
   connectionService: ConnectionService,
-  treeProvider: ConnectionTreeProvider,
   treeView: vscode.TreeView<ConnectionItem>
 ): vscode.Disposable[] {
   const disposables: vscode.Disposable[] = [];
@@ -152,12 +151,6 @@ export function registerCommands(
         );
       }
     )
-  );
-
-  disposables.push(
-    vscode.commands.registerCommand('driftLocator.refreshConnections', async () => {
-      treeProvider.refresh();
-    })
   );
 
   return disposables;

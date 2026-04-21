@@ -14,9 +14,12 @@ export class ConnectionService {
   constructor(
     private readonly context: vscode.ExtensionContext,
     private readonly secretService: SecretService
-  ) {
-    this.loadConnections();
-    this.loadLastConnection();
+  ) {}
+
+  async initialize(): Promise<void> {
+    await this.loadConnections();
+    await this.loadLastConnection();
+    this.changeEmitter.fire();
   }
 
   getAll(): DbConnection[] {

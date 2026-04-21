@@ -98,7 +98,7 @@ export class ConnectionService {
         }
     }
 
-    private getStorageDir(): string {
+    private getStorageDirPath(): string {
         const workspace = vscode.workspace.workspaceFolders?.[0];
         if (workspace) {
             return path.join(workspace.uri.fsPath, '.driftLocator', 'system');
@@ -106,27 +106,32 @@ export class ConnectionService {
         return path.join(this.context.globalStorageUri.fsPath, '.driftLocator', 'system');
     }
 
+    private async ensureStorageDir(): Promise<string> {
+        const dir = this.getStorageDirPath();
+        await fs.promises.mkdir(dir, { recursive: true });
+        return dir;
+    }
+
     private getConnectionsFile(): string {
-        return path.join(this.getStorageDir(), 'connections.json');
+        return path.join(this.getStorageDirPath(), 'connections.json');
     }
 
     private getLastConnectionFile(): string {
-        return path.join(this.getStorageDir(), 'last-connection.json');
+        return path.join(this.getStorageDirPath(), 'last-connection.json');
     }
 
     private async saveConnections(): Promise<void> {
-        const file = this.getConnectionsFile();
-        await fs.promises.mkdir(path.dirname(file), { recursive: true });
+        const file = path.join(await this.ensureStorageDir(), 'connections.json');
         const list = this.getAll().map(c => this.stripPassword(c));
         await fs.promises.writeFile(file, JSON.stringify(list, null, 2), 'utf-8');
     }
 
     private async saveLastConnection(): Promise<void> {
-        const file = this.getLastConnectionFile();
         if (this.lastConnection) {
-            await fs.promises.mkdir(path.dirname(file), { recursive: true });
+            const file = path.join(await this.ensureStorageDir(), 'last-connection.json');
             await fs.promises.writeFile(file, JSON.stringify(this.stripPassword(this.lastConnection), null, 2), 'utf-8');
         } else {
+            const file = this.getLastConnectionFile();
             await fs.promises.rm(file).catch(() => { /* ignore */ });
         }
     }

@@ -1,40 +1,40 @@
 export interface DatabaseObject {
-    readonly name: string;
-    readonly type: string;
-    readonly children?: DatabaseObject[];
-    readonly objectName?: string;
+  readonly name: string;
+  readonly type: string;
+  readonly children?: DatabaseObject[];
+  readonly objectName?: string;
 }
 
 export class DatabaseSchema {
-    constructor(public readonly objects: DatabaseObject[]) {}
+  constructor(public readonly objects: DatabaseObject[]) {}
 }
 
 export class SchemaDiff {
-    constructor(
-        public readonly added: DatabaseObject[],
-        public readonly removed: DatabaseObject[],
-        public readonly modified: [DatabaseObject, DatabaseObject][]
-    ) {}
+  constructor(
+    public readonly added: DatabaseObject[],
+    public readonly removed: DatabaseObject[],
+    public readonly modified: [DatabaseObject, DatabaseObject][]
+  ) {}
 }
 
 export interface DbConnection {
-    id: string;
-    name: string;
-    host: string;
-    port: number;
-    database: string;
-    schema: string;
-    username: string;
-    password?: string;
-    savePassword: boolean;
-    isValid: boolean;
-    dbType: string;
+  id: string;
+  name: string;
+  host: string;
+  port: number;
+  database: string;
+  schema: string;
+  username: string;
+  password?: string;
+  savePassword: boolean;
+  isValid: boolean;
+  dbType: string;
 }
 
 export interface Defaults {
-    host: string;
-    port: number;
-    database: string;
-    schema: string;
-    username: string;
+  host: string;
+  port: number;
+  database: string;
+  schema: string;
+  username: string;
 }

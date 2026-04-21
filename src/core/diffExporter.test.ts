@@ -6,86 +6,90 @@ import * as path from 'path';
 import * as os from 'os';
 
 function makeObj(name: string, type: string, children?: DatabaseObject[]): DatabaseObject {
-    return { name, type, children, objectName: name };
+  return { name, type, children, objectName: name };
 }
 
 describe('schemaToText', () => {
-    it('renders empty schema', () => {
-        const schema = new DatabaseSchema([]);
-        const text = schemaToText(schema, 'public');
-        expect(text).toContain('=== Database Schema ===');
-        expect(text).toContain('Schema: public');
-        expect(text).toContain('Total objects: 0');
-    });
+  it('renders empty schema', () => {
+    const schema = new DatabaseSchema([]);
+    const text = schemaToText(schema, 'public');
+    expect(text).toContain('=== Database Schema ===');
+    expect(text).toContain('Schema: public');
+    expect(text).toContain('Total objects: 0');
+  });
 
-    it('renders objects sorted by type then name', () => {
-        const schema = new DatabaseSchema([
-            makeObj('b_table', 'TABLE', [makeObj('id', 'COLUMN'), makeObj('name', 'COLUMN')]),
-            makeObj('a_view', 'VIEW'),
-            makeObj('a_table', 'TABLE'),
-        ]);
-        const text = schemaToText(schema);
-        const lines = text.split('\n');
-        const typeLines = lines.filter(l => l.startsWith('['));
-        expect(typeLines[0]).toBe('[TABLE] a_table');
-        expect(typeLines[1]).toBe('[TABLE] b_table');
-        expect(typeLines[2]).toBe('[VIEW] a_view');
-    });
+  it('renders objects sorted by type then name', () => {
+    const schema = new DatabaseSchema([
+      makeObj('b_table', 'TABLE', [makeObj('id', 'COLUMN'), makeObj('name', 'COLUMN')]),
+      makeObj('a_view', 'VIEW'),
+      makeObj('a_table', 'TABLE'),
+    ]);
+    const text = schemaToText(schema);
+    const lines = text.split('\n');
+    const typeLines = lines.filter((l) => l.startsWith('['));
+    expect(typeLines[0]).toBe('[TABLE] a_table');
+    expect(typeLines[1]).toBe('[TABLE] b_table');
+    expect(typeLines[2]).toBe('[VIEW] a_view');
+  });
 });
 
 describe('diffToText', () => {
-    it('renders diff with added and removed', () => {
-        const source = new DatabaseSchema([makeObj('t1', 'TABLE')]);
-        const target = new DatabaseSchema([makeObj('t2', 'TABLE')]);
-        const diff = compareSchemas(source, target);
-        const text = diffToText(diff);
-        expect(text).toContain('=== Added Objects ===');
-        expect(text).toContain('- TABLE: t2');
-        expect(text).toContain('=== Removed Objects ===');
-        expect(text).toContain('- TABLE: t1');
-        expect(text).toContain('=== Modified Objects ===');
-        expect(text).toContain('(none)');
-    });
+  it('renders diff with added and removed', () => {
+    const source = new DatabaseSchema([makeObj('t1', 'TABLE')]);
+    const target = new DatabaseSchema([makeObj('t2', 'TABLE')]);
+    const diff = compareSchemas(source, target);
+    const text = diffToText(diff);
+    expect(text).toContain('=== Added Objects ===');
+    expect(text).toContain('- TABLE: t2');
+    expect(text).toContain('=== Removed Objects ===');
+    expect(text).toContain('- TABLE: t1');
+    expect(text).toContain('=== Modified Objects ===');
+    expect(text).toContain('(none)');
+  });
 
-    it('renders modified objects with details', () => {
-        const source = new DatabaseSchema([{ name: 't1', type: 'TABLE', children: [makeObj('id', 'COLUMN')] }]);
-        const target = new DatabaseSchema([{ name: 't1', type: 'TABLE', children: [makeObj('id', 'COLUMN'), makeObj('name', 'COLUMN')] }]);
-        const diff = compareSchemas(source, target);
-        const text = diffToText(diff);
-        expect(text).toContain('Object: t1 (TABLE)');
-        expect(text).toContain('--- Old version ---');
-        expect(text).toContain('--- New version ---');
-    });
+  it('renders modified objects with details', () => {
+    const source = new DatabaseSchema([
+      { name: 't1', type: 'TABLE', children: [makeObj('id', 'COLUMN')] },
+    ]);
+    const target = new DatabaseSchema([
+      { name: 't1', type: 'TABLE', children: [makeObj('id', 'COLUMN'), makeObj('name', 'COLUMN')] },
+    ]);
+    const diff = compareSchemas(source, target);
+    const text = diffToText(diff);
+    expect(text).toContain('Object: t1 (TABLE)');
+    expect(text).toContain('--- Old version ---');
+    expect(text).toContain('--- New version ---');
+  });
 });
 
 describe('export functions', () => {
-    let tmpDir: string;
+  let tmpDir: string;
 
-    beforeEach(() => {
-        tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'drift-locator-'));
-    });
+  beforeEach(() => {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'drift-locator-'));
+  });
 
-    afterEach(() => {
-        fs.rmSync(tmpDir, { recursive: true, force: true });
-    });
+  afterEach(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
 
-    it('exports schema to file', async () => {
-        const schema = new DatabaseSchema([makeObj('t1', 'TABLE')]);
-        const filePath = path.join(tmpDir, 'schema.txt');
-        await exportSchemaToFile(schema, filePath, 'public');
-        const content = fs.readFileSync(filePath, 'utf-8');
-        expect(content).toContain('Schema: public');
-        expect(content).toContain('[TABLE] t1');
-    });
+  it('exports schema to file', async () => {
+    const schema = new DatabaseSchema([makeObj('t1', 'TABLE')]);
+    const filePath = path.join(tmpDir, 'schema.txt');
+    await exportSchemaToFile(schema, filePath, 'public');
+    const content = fs.readFileSync(filePath, 'utf-8');
+    expect(content).toContain('Schema: public');
+    expect(content).toContain('[TABLE] t1');
+  });
 
-    it('exports diff to file', async () => {
-        const source = new DatabaseSchema([makeObj('t1', 'TABLE')]);
-        const target = new DatabaseSchema([makeObj('t2', 'TABLE')]);
-        const diff = compareSchemas(source, target);
-        const filePath = path.join(tmpDir, 'diff.txt');
-        await exportDiffToFile(diff, filePath);
-        const content = fs.readFileSync(filePath, 'utf-8');
-        expect(content).toContain('=== Added Objects ===');
-        expect(content).toContain('=== Removed Objects ===');
-    });
+  it('exports diff to file', async () => {
+    const source = new DatabaseSchema([makeObj('t1', 'TABLE')]);
+    const target = new DatabaseSchema([makeObj('t2', 'TABLE')]);
+    const diff = compareSchemas(source, target);
+    const filePath = path.join(tmpDir, 'diff.txt');
+    await exportDiffToFile(diff, filePath);
+    const content = fs.readFileSync(filePath, 'utf-8');
+    expect(content).toContain('=== Added Objects ===');
+    expect(content).toContain('=== Removed Objects ===');
+  });
 });

@@ -2,6 +2,8 @@
 
 VS Code extension for comparing database schemas across different instances.
 
+![ScreenShot](https://github.com/yamert89/drift-locator-vscode/tree/master/resources/screenshot.png)
+
 ## Features
 
 - **Schema Comparison** — Compare database schemas between two instances

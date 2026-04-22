@@ -2,12 +2,25 @@
   "name": "drift-locator",
   "displayName": "Drift Locator",
   "description": "Database schema comparison across different instances",
+  "publisher": "yamert89",
   "version": "1.0.0",
+  "icon": "resources/icons/logo.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yamert89/drift-locator-vscode.git"
+  },
   "engines": {
     "vscode": "^1.85.0"
   },
   "categories": [
     "Other"
+  ],
+  "files": [
+    "out/**",
+    "resources/**",
+    "node_modules/**",
+    "README.md",
+    "LICENSE"
   ],
   "activationEvents": [
     "onView:driftLocator.connections"

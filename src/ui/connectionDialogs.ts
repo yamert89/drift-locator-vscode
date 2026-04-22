@@ -77,7 +77,7 @@ export async function runAddConnectionWizard(
   }
 
   const password = await vscode.window.showInputBox({
-    prompt: 'Password (optional)',
+    prompt: 'Password',
     password: true,
   });
   if (password === undefined) {
@@ -184,7 +184,7 @@ export async function runEditConnectionWizard(
   }
 
   const password = await vscode.window.showInputBox({
-    prompt: 'Password (optional)',
+    prompt: 'Password',
     value: connection.password ?? '',
     password: true,
   });

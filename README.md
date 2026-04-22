@@ -2,7 +2,7 @@
 
 VS Code extension for comparing database schemas across different instances.
 
-![ScreenShot](https://github.com/yamert89/drift-locator-vscode/tree/master/resources/screenshot.png)
+[![Screenshot](/resources/screenshot.png "Screenshot")](https://github.com/yamert89/drift-locator-vscode/tree/master/resources/screenshot.png)
 
 ## Features
 
@@ -18,8 +18,6 @@ VS Code extension for comparing database schemas across different instances.
   - Casts, FTS Configurations
 - **Visual Diff Viewer** — Native VS Code side-by-side diff for schema comparison
 - **Export Reports** — Automatic export of schema snapshots to `.driftLocator/YYYY_MM_DD_HH_MM/`
-- **Secure Password Storage** — Passwords are stored via VS Code `SecretStorage` (OS keychain)
-- **Extensible Architecture** — Provider registry allows adding new database engines in the future
 
 ## Requirements
 

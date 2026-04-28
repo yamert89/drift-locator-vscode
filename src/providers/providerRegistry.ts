@@ -1,6 +1,7 @@
 import { SchemaProvider } from './schemaProvider';
 import { ConnectionTester } from './connectionTester';
 import { DatabaseMeta } from './databaseMeta';
+import { DatabaseType } from '../core/types';
 
 export interface ProviderBundle {
   schemaProvider: SchemaProvider;
@@ -8,16 +9,16 @@ export interface ProviderBundle {
   meta: DatabaseMeta;
 }
 
-const registry = new Map<string, ProviderBundle>();
+const registry = new Map<DatabaseType, ProviderBundle>();
 
-export function registerProvider(dbType: string, bundle: ProviderBundle): void {
+export function registerProvider(dbType: DatabaseType, bundle: ProviderBundle): void {
   registry.set(dbType, bundle);
 }
 
-export function getProvider(dbType: string): ProviderBundle | undefined {
+export function getProvider(dbType: DatabaseType): ProviderBundle | undefined {
   return registry.get(dbType);
 }
 
-export function supportedDbTypes(): string[] {
+export function supportedDbTypes(): DatabaseType[] {
   return Array.from(registry.keys());
 }

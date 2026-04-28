@@ -6,8 +6,12 @@ VS Code extension for comparing database schemas across different instances.
 
 ## Features
 
-- **Schema Comparison** — Compare database schemas between two instances
-- **Comprehensive Object Support** (PostgreSQL):
+- **Schema Comparison** — Compare database schemas between two instances of the same database type
+- **Database Types**:
+  - PostgreSQL 12+
+  - MySQL 8.0+
+- **Comprehensive Object Support**:
+  - PostgreSQL objects:
   - Tables (columns, indexes, constraints)
   - Views, Materialized Views
   - Functions, Procedures, Aggregates, Operators
@@ -16,21 +20,31 @@ VS Code extension for comparing database schemas across different instances.
   - Foreign Tables, Partitions
   - Roles, Tablespaces, Publications, Subscriptions
   - Casts, FTS Configurations
+  - MySQL objects:
+  - Tables, columns, indexes, constraints
+  - Views
+  - Functions, procedures, parameters
+  - Triggers, events, partitions
+  - Schemas, grants, users
 - **Visual Diff Viewer** — Native VS Code side-by-side diff for schema comparison
 - **Export Reports** — Automatic export of schema snapshots to `.driftLocator/YYYY_MM_DD_HH_MM/`
 
 ## Requirements
 
 - VS Code 1.85+
-- PostgreSQL 12+ (other DBMS planned)
+- PostgreSQL 12+ or MySQL 8.0+
 
 ## Usage
 
 1. Open the **Drift Locator** view from the Activity Bar.
-2. Click **Add Connection** and fill in the database credentials.
+2. Click **Add Connection**, choose the database type, and fill in the database credentials.
 3. Select exactly two connections in the list.
 4. Click **Compare** to analyze schema differences.
 5. Review results in the built-in Diff Viewer and exported snapshot files.
+
+## Limitations
+
+- Cross-database comparison is not supported. 
 
 ## Development
 

@@ -1,19 +1,26 @@
 import * as vscode from 'vscode';
 import { SecretService } from './services/secretService';
 import { ConnectionService } from './services/connectionService';
-import { ConnectionTreeProvider, ConnectionItem } from './ui/connectionTreeProvider';
+import { ConnectionTreeProvider } from './ui/connectionTreeProvider';
 import { registerCommands } from './commands/commands';
 import { registerProvider } from './providers/providerRegistry';
 import { PgSchemaProvider } from './db/postgresql/pgSchemaProvider';
 import { PgConnectionTester } from './db/postgresql/pgConnectionTester';
 import { PgMeta } from './db/postgresql/pgMeta';
+import { MysqlSchemaProvider } from './db/mysql/mysqlSchemaProvider';
+import { MysqlConnectionTester } from './db/mysql/mysqlConnectionTester';
+import { MysqlMeta } from './db/mysql/mysqlMeta';
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
-  // Register PostgreSQL provider (extensible point for future DBMS)
   registerProvider('postgresql', {
     schemaProvider: new PgSchemaProvider(),
     connectionTester: new PgConnectionTester(),
     meta: new PgMeta(),
+  });
+  registerProvider('mysql', {
+    schemaProvider: new MysqlSchemaProvider(),
+    connectionTester: new MysqlConnectionTester(),
+    meta: new MysqlMeta(),
   });
 
   const secretService = new SecretService(context.secrets);

@@ -5,6 +5,10 @@ export interface DatabaseObject {
   readonly objectName?: string;
 }
 
+export const DATABASE_TYPES = ['postgresql', 'mysql'] as const;
+
+export type DatabaseType = (typeof DATABASE_TYPES)[number];
+
 export class DatabaseSchema {
   constructor(public readonly objects: DatabaseObject[]) {}
 }
@@ -23,18 +27,18 @@ export interface DbConnection {
   host: string;
   port: number;
   database: string;
-  schema: string;
+  schema: string | null;
   username: string;
   password?: string;
   savePassword: boolean;
   isValid: boolean;
-  dbType: string;
+  dbType: DatabaseType;
 }
 
 export interface Defaults {
   host: string;
   port: number;
   database: string;
-  schema: string;
+  schema: string | null;
   username: string;
 }

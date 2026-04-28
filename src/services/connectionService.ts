@@ -1,15 +1,38 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
 import * as fs from 'fs';
-import { DbConnection } from '../core/types';
+import { DATABASE_TYPES, DatabaseType, DbConnection } from '../core/types';
 import { SecretService } from './secretService';
 import { getProvider } from '../providers/providerRegistry';
+
+interface StoredConnection extends Omit<DbConnection, 'dbType' | 'schema'> {
+  dbType?: string;
+  schema?: string | null;
+}
+
+function isDatabaseType(value: string | undefined): value is DatabaseType {
+  return value !== undefined && DATABASE_TYPES.includes(value as DatabaseType);
+}
+
+export function normalizeStoredConnection(connection: StoredConnection): DbConnection | undefined {
+  const dbType = connection.dbType ?? 'postgresql';
+  if (!isDatabaseType(dbType)) {
+    return undefined;
+  }
+
+  return {
+    ...connection,
+    schema: connection.schema ?? null,
+    dbType,
+  };
+}
 
 export class ConnectionService {
   private readonly connections = new Map<string, DbConnection>();
   private lastConnection: DbConnection | undefined;
   private readonly changeEmitter = new vscode.EventEmitter<void>();
   public readonly onConnectionsChanged = this.changeEmitter.event;
+  private hasShownUnknownTypeWarning = false;
 
   constructor(
     private readonly context: vscode.ExtensionContext,
@@ -163,9 +186,14 @@ export class ConnectionService {
     const file = this.getConnectionsFile();
     try {
       const data = await fs.promises.readFile(file, 'utf-8');
-      const list: DbConnection[] = JSON.parse(data);
+      const list: StoredConnection[] = JSON.parse(data);
       this.connections.clear();
-      for (const conn of list) {
+      for (const storedConn of list) {
+        const conn = normalizeStoredConnection(storedConn);
+        if (!conn) {
+          this.showUnknownTypeWarning();
+          continue;
+        }
         if (conn.savePassword) {
           try {
             const pwd = await this.secretService.getPassword(conn.id);
@@ -187,7 +215,11 @@ export class ConnectionService {
     const file = this.getLastConnectionFile();
     try {
       const data = await fs.promises.readFile(file, 'utf-8');
-      const conn: DbConnection = JSON.parse(data);
+      const conn = normalizeStoredConnection(JSON.parse(data) as StoredConnection);
+      if (!conn) {
+        this.showUnknownTypeWarning();
+        return;
+      }
       if (conn.savePassword) {
         try {
           const pwd = await this.secretService.getPassword(conn.id);
@@ -202,5 +234,16 @@ export class ConnectionService {
     } catch {
       // ignore
     }
+  }
+
+  private showUnknownTypeWarning(): void {
+    if (this.hasShownUnknownTypeWarning) {
+      return;
+    }
+
+    this.hasShownUnknownTypeWarning = true;
+    void vscode.window.showWarningMessage(
+      'Some saved connections were skipped because they use an unknown database type.'
+    );
   }
 }

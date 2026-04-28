@@ -3,14 +3,28 @@ import * as path from 'path';
 import { ConnectionService } from '../services/connectionService';
 import { ConnectionItem } from '../ui/connectionTreeProvider';
 import {
+  getCrossDatabaseComparisonMessage,
   runAddConnectionWizard,
   runEditConnectionWizard,
   runPasswordPrompt,
 } from '../ui/connectionDialogs';
-import { getProvider } from '../providers/providerRegistry';
-import { PgMeta } from '../db/postgresql/pgMeta';
+import { DatabaseType, Defaults } from '../core/types';
+import { getProvider, supportedDbTypes } from '../providers/providerRegistry';
 import { compareSchemas } from '../core/schemaComparator';
 import { exportSchemaToFile } from '../core/diffExporter';
+
+function getDefaultsByType(): Record<DatabaseType, Defaults> {
+  const defaults = {} as Record<DatabaseType, Defaults>;
+
+  for (const dbType of supportedDbTypes()) {
+    const provider = getProvider(dbType);
+    if (provider) {
+      defaults[dbType] = provider.meta.getDefaults();
+    }
+  }
+
+  return defaults;
+}
 
 export function registerCommands(
   context: vscode.ExtensionContext,
@@ -18,13 +32,15 @@ export function registerCommands(
   treeView: vscode.TreeView<ConnectionItem>
 ): vscode.Disposable[] {
   const disposables: vscode.Disposable[] = [];
-  const meta = new PgMeta();
 
   disposables.push(
     vscode.commands.registerCommand('driftLocator.addConnection', async () => {
       const existing = connectionService.getAll().map((c) => c.name);
+      const defaultsByType = getDefaultsByType();
+      const initialDbType = connectionService.getLastConnection()?.dbType ?? 'postgresql';
       const conn = await runAddConnectionWizard(
-        meta.getDefaults(),
+        defaultsByType,
+        initialDbType,
         connectionService.getLastConnection(),
         existing
       );
@@ -45,7 +61,11 @@ export function registerCommands(
           return;
         }
         const existing = connectionService.getAll().map((c) => c.name);
-        const updated = await runEditConnectionWizard(target.connection, existing);
+        const updated = await runEditConnectionWizard(
+          target.connection,
+          getDefaultsByType(),
+          existing
+        );
         if (updated) {
           try {
             await connectionService.updateConnection(target.connection.id, updated);
@@ -91,6 +111,11 @@ export function registerCommands(
         }
         const sourceConn = selection[0].connection;
         const targetConn = selection[1].connection;
+        const crossDbMessage = getCrossDatabaseComparisonMessage(sourceConn, targetConn);
+        if (crossDbMessage) {
+          vscode.window.showErrorMessage(crossDbMessage);
+          return;
+        }
 
         const passwords = await runPasswordPrompt(sourceConn, targetConn);
         if (!passwords) {
@@ -135,8 +160,8 @@ export function registerCommands(
               const sourceFile = path.join(reportDir, `${finalSource.name}.txt`);
               const targetFile = path.join(reportDir, `${finalTarget.name}.txt`);
 
-              await exportSchemaToFile(sourceSchema, sourceFile, finalSource.schema);
-              await exportSchemaToFile(targetSchema, targetFile, finalTarget.schema);
+              await exportSchemaToFile(sourceSchema, sourceFile, finalSource.schema ?? undefined);
+              await exportSchemaToFile(targetSchema, targetFile, finalTarget.schema ?? undefined);
 
               await vscode.commands.executeCommand(
                 'vscode.diff',

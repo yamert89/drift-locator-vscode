@@ -1,8 +1,174 @@
 import * as vscode from 'vscode';
-import { DbConnection, Defaults } from '../core/types';
+import { DatabaseType, DbConnection, Defaults } from '../core/types';
+
+type DefaultsByType = Record<DatabaseType, Defaults>;
+
+interface ConnectionFormValues {
+  host: string;
+  port: number;
+  database: string;
+  schema: string | null;
+  username: string;
+}
+
+const DATABASE_TYPE_ITEMS: Array<{ label: string; dbType: DatabaseType }> = [
+  { label: 'PostgreSQL', dbType: 'postgresql' },
+  { label: 'MySQL', dbType: 'mysql' },
+];
+
+function formatSchemaValue(schema: string | null | undefined): string {
+  return schema ?? '';
+}
+
+function normalizeSchemaValue(schema: string): string | null {
+  const trimmed = schema.trim();
+  return trimmed ? trimmed : null;
+}
+
+function labelForDatabaseType(dbType: DatabaseType): string {
+  return DATABASE_TYPE_ITEMS.find((item) => item.dbType === dbType)?.label ?? dbType;
+}
+
+function connectionToFormValues(connection: DbConnection): ConnectionFormValues {
+  return {
+    host: connection.host,
+    port: connection.port,
+    database: connection.database,
+    schema: connection.schema,
+    username: connection.username,
+  };
+}
+
+function defaultsToFormValues(defaults: Defaults): ConnectionFormValues {
+  return {
+    host: defaults.host,
+    port: defaults.port,
+    database: defaults.database,
+    schema: defaults.schema,
+    username: defaults.username,
+  };
+}
+
+export function applyTypeDefaults(
+  current: ConnectionFormValues,
+  previousDefaults: Defaults,
+  nextDefaults: Defaults
+): ConnectionFormValues {
+  const currentSchema = formatSchemaValue(current.schema);
+  const previousSchema = formatSchemaValue(previousDefaults.schema);
+
+  return {
+    host:
+      !current.host.trim() || current.host === previousDefaults.host
+        ? nextDefaults.host
+        : current.host,
+    port: current.port === previousDefaults.port ? nextDefaults.port : current.port,
+    database:
+      !current.database.trim() || current.database === previousDefaults.database
+        ? nextDefaults.database
+        : current.database,
+    schema:
+      !currentSchema.trim() || currentSchema === previousSchema
+        ? nextDefaults.schema
+        : current.schema,
+    username:
+      !current.username.trim() || current.username === previousDefaults.username
+        ? nextDefaults.username
+        : current.username,
+  };
+}
+
+async function pickDatabaseType(
+  initialType: DatabaseType,
+  title: string
+): Promise<DatabaseType | undefined> {
+  const selected = await vscode.window.showQuickPick(
+    DATABASE_TYPE_ITEMS.map((item) => ({
+      label: item.label,
+      dbType: item.dbType,
+      description: item.dbType === initialType ? 'Current default' : undefined,
+    })),
+    {
+      title,
+      placeHolder: 'Select a database type',
+      canPickMany: false,
+    }
+  );
+
+  return selected?.dbType;
+}
+
+async function collectConnectionDetails(
+  values: ConnectionFormValues,
+  dbType: DatabaseType
+): Promise<ConnectionFormValues | undefined> {
+  const host = await vscode.window.showInputBox({
+    prompt: 'Host',
+    value: values.host,
+    validateInput: (value) => (value.trim() ? undefined : 'Host is required'),
+  });
+  if (host === undefined) {
+    return undefined;
+  }
+
+  const portStr = await vscode.window.showInputBox({
+    prompt: 'Port',
+    value: String(values.port),
+    validateInput: (value) => {
+      if (!value.trim()) {
+        return 'Port is required';
+      }
+      const n = parseInt(value, 10);
+      if (isNaN(n)) {
+        return 'Port must be a number';
+      }
+      return undefined;
+    },
+  });
+  if (portStr === undefined) {
+    return undefined;
+  }
+
+  const database = await vscode.window.showInputBox({
+    prompt: 'Database',
+    value: values.database,
+    validateInput: (value) => (value.trim() ? undefined : 'Database is required'),
+  });
+  if (database === undefined) {
+    return undefined;
+  }
+
+  const schemaPrompt = dbType === 'mysql' ? 'Schema (optional)' : 'Schema';
+  const schema = await vscode.window.showInputBox({
+    prompt: schemaPrompt,
+    value: formatSchemaValue(values.schema),
+    validateInput: () => undefined,
+  });
+  if (schema === undefined) {
+    return undefined;
+  }
+
+  const username = await vscode.window.showInputBox({
+    prompt: 'Username',
+    value: values.username,
+    validateInput: (value) => (value.trim() ? undefined : 'Username is required'),
+  });
+  if (username === undefined) {
+    return undefined;
+  }
+
+  return {
+    host: host.trim(),
+    port: parseInt(portStr.trim(), 10),
+    database: database.trim(),
+    schema: normalizeSchemaValue(schema),
+    username: username.trim(),
+  };
+}
 
 export async function runAddConnectionWizard(
-  defaults: Defaults,
+  defaultsByType: DefaultsByType,
+  initialDbType: DatabaseType,
   lastConnection?: DbConnection,
   existingNames?: string[]
 ): Promise<DbConnection | undefined> {
@@ -22,57 +188,21 @@ export async function runAddConnectionWizard(
     return undefined;
   }
 
-  const host = await vscode.window.showInputBox({
-    prompt: 'Host',
-    value: lastConnection?.host ?? defaults.host,
-    validateInput: (value) => (value.trim() ? undefined : 'Host is required'),
-  });
-  if (host === undefined) {
+  const dbType = await pickDatabaseType(initialDbType, 'Database Type');
+  if (dbType === undefined) {
     return undefined;
   }
 
-  const portStr = await vscode.window.showInputBox({
-    prompt: 'Port',
-    value: String(lastConnection?.port ?? defaults.port),
-    validateInput: (value) => {
-      if (!value.trim()) {
-        return 'Port is required';
-      }
-      const n = parseInt(value, 10);
-      if (isNaN(n)) {
-        return 'Port must be a number';
-      }
-      return undefined;
-    },
-  });
-  if (portStr === undefined) {
-    return undefined;
-  }
+  const initialValues = lastConnection
+    ? applyTypeDefaults(
+        connectionToFormValues(lastConnection),
+        defaultsByType[lastConnection.dbType],
+        defaultsByType[dbType]
+      )
+    : defaultsToFormValues(defaultsByType[dbType]);
 
-  const database = await vscode.window.showInputBox({
-    prompt: 'Database',
-    value: lastConnection?.database ?? defaults.database,
-    validateInput: (value) => (value.trim() ? undefined : 'Database is required'),
-  });
-  if (database === undefined) {
-    return undefined;
-  }
-
-  const schema = await vscode.window.showInputBox({
-    prompt: 'Schema',
-    value: lastConnection?.schema ?? defaults.schema,
-    validateInput: (value) => (value.trim() ? undefined : 'Schema is required'),
-  });
-  if (schema === undefined) {
-    return undefined;
-  }
-
-  const username = await vscode.window.showInputBox({
-    prompt: 'Username',
-    value: lastConnection?.username ?? defaults.username,
-    validateInput: (value) => (value.trim() ? undefined : 'Username is required'),
-  });
-  if (username === undefined) {
+  const details = await collectConnectionDetails(initialValues, dbType);
+  if (!details) {
     return undefined;
   }
 
@@ -95,20 +225,17 @@ export async function runAddConnectionWizard(
   return {
     id: name.trim(),
     name: name.trim(),
-    host: host.trim(),
-    port: parseInt(portStr.trim(), 10),
-    database: database.trim(),
-    schema: schema.trim(),
-    username: username.trim(),
+    ...details,
     password: password.trim(),
     savePassword: savePasswordPick === 'Yes',
     isValid: true,
-    dbType: 'postgresql',
+    dbType,
   };
 }
 
 export async function runEditConnectionWizard(
   connection: DbConnection,
+  defaultsByType: DefaultsByType,
   existingNames?: string[]
 ): Promise<DbConnection | undefined> {
   const name = await vscode.window.showInputBox({
@@ -129,57 +256,18 @@ export async function runEditConnectionWizard(
     return undefined;
   }
 
-  const host = await vscode.window.showInputBox({
-    prompt: 'Host',
-    value: connection.host,
-    validateInput: (value) => (value.trim() ? undefined : 'Host is required'),
-  });
-  if (host === undefined) {
+  const dbType = await pickDatabaseType(connection.dbType, 'Database Type');
+  if (dbType === undefined) {
     return undefined;
   }
 
-  const portStr = await vscode.window.showInputBox({
-    prompt: 'Port',
-    value: String(connection.port),
-    validateInput: (value) => {
-      if (!value.trim()) {
-        return 'Port is required';
-      }
-      const n = parseInt(value, 10);
-      if (isNaN(n)) {
-        return 'Port must be a number';
-      }
-      return undefined;
-    },
-  });
-  if (portStr === undefined) {
-    return undefined;
-  }
-
-  const database = await vscode.window.showInputBox({
-    prompt: 'Database',
-    value: connection.database,
-    validateInput: (value) => (value.trim() ? undefined : 'Database is required'),
-  });
-  if (database === undefined) {
-    return undefined;
-  }
-
-  const schema = await vscode.window.showInputBox({
-    prompt: 'Schema',
-    value: connection.schema,
-    validateInput: (value) => (value.trim() ? undefined : 'Schema is required'),
-  });
-  if (schema === undefined) {
-    return undefined;
-  }
-
-  const username = await vscode.window.showInputBox({
-    prompt: 'Username',
-    value: connection.username,
-    validateInput: (value) => (value.trim() ? undefined : 'Username is required'),
-  });
-  if (username === undefined) {
+  const initialValues = applyTypeDefaults(
+    connectionToFormValues(connection),
+    defaultsByType[connection.dbType],
+    defaultsByType[dbType]
+  );
+  const details = await collectConnectionDetails(initialValues, dbType);
+  if (!details) {
     return undefined;
   }
 
@@ -203,15 +291,11 @@ export async function runEditConnectionWizard(
   return {
     id: name.trim(),
     name: name.trim(),
-    host: host.trim(),
-    port: parseInt(portStr.trim(), 10),
-    database: database.trim(),
-    schema: schema.trim(),
-    username: username.trim(),
+    ...details,
     password: password.trim(),
     savePassword: savePasswordPick === 'Yes',
     isValid: connection.isValid,
-    dbType: connection.dbType,
+    dbType,
   };
 }
 
@@ -241,6 +325,17 @@ async function promptConnectionPassword(
   }
 
   return { password, cancelled: false };
+}
+
+export function getCrossDatabaseComparisonMessage(
+  source: DbConnection,
+  target: DbConnection
+): string | undefined {
+  if (source.dbType === target.dbType) {
+    return undefined;
+  }
+
+  return `Comparison between ${labelForDatabaseType(source.dbType)} and ${labelForDatabaseType(target.dbType)} is not supported.`;
 }
 
 export async function runPasswordPrompt(

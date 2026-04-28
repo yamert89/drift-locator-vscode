@@ -2,11 +2,16 @@ import * as vscode from 'vscode';
 import { DbConnection } from '../core/types';
 import { ConnectionService } from '../services/connectionService';
 
+function getConnectionTooltip(connection: DbConnection): string {
+  const schemaPart = connection.schema ? ` schema=${connection.schema}` : '';
+  return `${connection.name} [${connection.dbType}] (${connection.host}:${connection.port}/${connection.database})${schemaPart}`;
+}
+
 export class ConnectionItem extends vscode.TreeItem {
   constructor(public readonly connection: DbConnection) {
     super(connection.name, vscode.TreeItemCollapsibleState.None);
     this.contextValue = 'connection';
-    this.tooltip = `${connection.name} (${connection.host}:${connection.port}/${connection.database}) schema=${connection.schema}`;
+    this.tooltip = getConnectionTooltip(connection);
     this.iconPath = new vscode.ThemeIcon(connection.isValid ? 'pass' : 'error');
   }
 }

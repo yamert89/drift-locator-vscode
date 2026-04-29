@@ -31,6 +31,26 @@ describe('schemaToText', () => {
     expect(typeLines[1]).toBe('[TABLE] b_table');
     expect(typeLines[2]).toBe('[VIEW] a_view');
   });
+
+  it('does not throw when a child object is missing a name', () => {
+    const schema = new DatabaseSchema([
+      {
+        name: 'users',
+        type: 'TABLE',
+        objectName: 'users',
+        children: [
+          makeObj('id', 'COLUMN'),
+          {
+            name: undefined as unknown as string,
+            type: 'PARAMETER',
+            objectName: undefined as unknown as string,
+          },
+        ],
+      },
+    ]);
+
+    expect(() => schemaToText(schema)).not.toThrow();
+  });
 });
 
 describe('diffToText', () => {

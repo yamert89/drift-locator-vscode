@@ -25,6 +25,14 @@ function normalizeSchemaValue(schema: string): string | null {
   return trimmed ? trimmed : null;
 }
 
+function resolveSchemaValue(
+  dbType: DatabaseType,
+  database: string,
+  schema: string | null
+): string | null {
+  return dbType === 'mysql' ? database : schema;
+}
+
 function labelForDatabaseType(dbType: DatabaseType): string {
   return DATABASE_TYPE_ITEMS.find((item) => item.dbType === dbType)?.label ?? dbType;
 }
@@ -138,14 +146,19 @@ async function collectConnectionDetails(
     return undefined;
   }
 
-  const schemaPrompt = dbType === 'mysql' ? 'Schema (optional)' : 'Schema';
-  const schema = await vscode.window.showInputBox({
-    prompt: schemaPrompt,
-    value: formatSchemaValue(values.schema),
-    validateInput: () => undefined,
-  });
-  if (schema === undefined) {
-    return undefined;
+  let schema: string | null;
+  if (dbType === 'mysql') {
+    schema = database.trim();
+  } else {
+    const schemaInput = await vscode.window.showInputBox({
+      prompt: 'Schema',
+      value: formatSchemaValue(values.schema),
+      validateInput: () => undefined,
+    });
+    if (schemaInput === undefined) {
+      return undefined;
+    }
+    schema = normalizeSchemaValue(schemaInput);
   }
 
   const username = await vscode.window.showInputBox({
@@ -161,7 +174,7 @@ async function collectConnectionDetails(
     host: host.trim(),
     port: parseInt(portStr.trim(), 10),
     database: database.trim(),
-    schema: normalizeSchemaValue(schema),
+    schema: resolveSchemaValue(dbType, database.trim(), schema),
     username: username.trim(),
   };
 }

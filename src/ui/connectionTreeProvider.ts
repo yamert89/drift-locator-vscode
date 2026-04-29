@@ -3,7 +3,8 @@ import { DbConnection } from '../core/types';
 import { ConnectionService } from '../services/connectionService';
 
 function getConnectionTooltip(connection: DbConnection): string {
-  const schemaPart = connection.schema ? ` schema=${connection.schema}` : '';
+  const schemaPart =
+    connection.dbType !== 'mysql' && connection.schema ? ` schema=${connection.schema}` : '';
   return `${connection.name} [${connection.dbType}] (${connection.host}:${connection.port}/${connection.database})${schemaPart}`;
 }
 

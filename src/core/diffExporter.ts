@@ -2,12 +2,24 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { DatabaseObject, DatabaseSchema, SchemaDiff } from './types';
 
+function displayName(obj: DatabaseObject): string {
+  return obj.objectName ?? obj.name ?? '(unnamed)';
+}
+
+function sortName(obj: DatabaseObject): string {
+  return obj.objectName ?? obj.name ?? '';
+}
+
+function sortType(obj: DatabaseObject): string {
+  return obj.type ?? '';
+}
+
 function appendSchemaObject(sb: string[], obj: DatabaseObject, indent: number): void {
   const indentStr = '  '.repeat(indent);
-  sb.push(`${indentStr}[${obj.type}] ${obj.objectName ?? obj.name}`);
+  sb.push(`${indentStr}[${sortType(obj)}] ${displayName(obj)}`);
   const sortedChildren = (obj.children ?? [])
     .slice()
-    .sort((a, b) => (a.objectName ?? a.name).localeCompare(b.objectName ?? b.name));
+    .sort((a, b) => sortName(a).localeCompare(sortName(b)));
   for (const child of sortedChildren) {
     appendSchemaObject(sb, child, indent + 1);
   }
@@ -23,11 +35,11 @@ export function schemaToText(schema: DatabaseSchema, schemaName?: string): strin
   sb.push('');
 
   const sortedObjects = schema.objects.slice().sort((a, b) => {
-    const typeCmp = a.type.localeCompare(b.type);
+    const typeCmp = sortType(a).localeCompare(sortType(b));
     if (typeCmp !== 0) {
       return typeCmp;
     }
-    return (a.objectName ?? a.name).localeCompare(b.objectName ?? b.name);
+    return sortName(a).localeCompare(sortName(b));
   });
 
   for (const obj of sortedObjects) {
@@ -40,7 +52,7 @@ export function schemaToText(schema: DatabaseSchema, schemaName?: string): strin
 
 function appendObject(sb: string[], obj: DatabaseObject, indent: number): void {
   const indentStr = ' '.repeat(indent);
-  sb.push(`${indentStr}- ${obj.type}: ${obj.objectName ?? obj.name}`);
+  sb.push(`${indentStr}- ${sortType(obj)}: ${displayName(obj)}`);
   for (const child of obj.children ?? []) {
     appendObject(sb, child, indent + 2);
   }
@@ -48,8 +60,8 @@ function appendObject(sb: string[], obj: DatabaseObject, indent: number): void {
 
 function appendObjectDetails(sb: string[], obj: DatabaseObject, indent: number): void {
   const indentStr = ' '.repeat(indent);
-  sb.push(`${indentStr}type: ${obj.type}`);
-  sb.push(`${indentStr}name: ${obj.objectName ?? obj.name}`);
+  sb.push(`${indentStr}type: ${sortType(obj)}`);
+  sb.push(`${indentStr}name: ${displayName(obj)}`);
   const children = obj.children ?? [];
   if (children.length > 0) {
     sb.push(`${indentStr}children:`);

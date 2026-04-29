@@ -90,7 +90,7 @@ async function pickDatabaseType(
     })),
     {
       title,
-      placeHolder: 'Select a database type',
+      placeHolder: 'Select a database engine',
       canPickMany: false,
     }
   );
@@ -188,7 +188,7 @@ export async function runAddConnectionWizard(
     return undefined;
   }
 
-  const dbType = await pickDatabaseType(initialDbType, 'Database Type');
+  const dbType = await pickDatabaseType(initialDbType, 'Database Engine');
   if (dbType === undefined) {
     return undefined;
   }
@@ -256,7 +256,7 @@ export async function runEditConnectionWizard(
     return undefined;
   }
 
-  const dbType = await pickDatabaseType(connection.dbType, 'Database Type');
+  const dbType = await pickDatabaseType(connection.dbType, 'Database Engine');
   if (dbType === undefined) {
     return undefined;
   }

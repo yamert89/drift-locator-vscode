@@ -101,13 +101,13 @@ describe('getCrossDatabaseComparisonMessage', () => {
     dbType: 'mysql',
   };
 
-  it('rejects mixed database types', () => {
+  it('rejects mixed database engines', () => {
     expect(getCrossDatabaseComparisonMessage(postgres, mysql)).toBe(
       'Comparison between PostgreSQL and MySQL is not supported.'
     );
   });
 
-  it('allows same database types', () => {
+  it('allows same database engines', () => {
     expect(getCrossDatabaseComparisonMessage(postgres, { ...postgres, id: 'pg2' })).toBeUndefined();
   });
 });

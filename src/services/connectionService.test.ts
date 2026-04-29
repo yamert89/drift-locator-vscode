@@ -63,7 +63,7 @@ describe('normalizeStoredConnection', () => {
     });
   });
 
-  it('rejects unknown database types', () => {
+  it('rejects unknown database engines', () => {
     const connection = normalizeStoredConnection({
       id: 'unknown',
       name: 'unknown',

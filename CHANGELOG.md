@@ -5,7 +5,7 @@
 ### Added
 
 - MySQL 8.0+ support alongside PostgreSQL.
-- Database type selection in add/edit connection wizards.
+- Database engine selection in add/edit connection wizards.
 - MySQL schema snapshot support for tables, columns, indexes, constraints, views, routines, parameters, triggers, events, partitions, schemas, grants, and users.
 
 ## [1.0.0]

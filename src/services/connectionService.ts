@@ -107,7 +107,7 @@ export class ConnectionService {
     const provider = getProvider(connection.dbType);
     if (!provider) {
       await this.updateConnectionValidationStatus(connection.id, false);
-      vscode.window.showErrorMessage(`Unknown database type: ${connection.dbType}`);
+      vscode.window.showErrorMessage(`Unknown database engine: ${connection.dbType}`);
       return;
     }
     try {
@@ -243,7 +243,7 @@ export class ConnectionService {
 
     this.hasShownUnknownTypeWarning = true;
     void vscode.window.showWarningMessage(
-      'Some saved connections were skipped because they use an unknown database type.'
+      'Some saved connections were skipped because they use an unknown database engine.'
     );
   }
 }

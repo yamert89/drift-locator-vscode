@@ -6,8 +6,8 @@ VS Code extension for comparing database schemas across different instances.
 
 ## Features
 
-- **Schema Comparison** — Compare database schemas between two instances of the same database type
-- **Database Types**:
+- **Schema Comparison** — Compare database schemas between two instances of the same database engine
+- **Database Engines**:
   - PostgreSQL 12+
   - MySQL 8.0+
 - **Comprehensive Object Support**:
@@ -37,7 +37,7 @@ VS Code extension for comparing database schemas across different instances.
 ## Usage
 
 1. Open the **Drift Locator** view from the Activity Bar.
-2. Click **Add Connection**, choose the database type, and fill in the database credentials.
+2. Click **Add Connection**, choose the database engine, and fill in the database credentials.
 3. Select exactly two connections in the list.
 4. Click **Compare** to analyze schema differences.
 5. Review results in the built-in Diff Viewer and exported snapshot files.

@@ -141,7 +141,7 @@ export function registerCommands(
               const sourceProvider = getProvider(finalSource.dbType);
               const targetProvider = getProvider(finalTarget.dbType);
               if (!sourceProvider || !targetProvider) {
-                vscode.window.showErrorMessage('Unsupported database type.');
+                vscode.window.showErrorMessage('Unsupported database engine.');
                 return;
               }
               const sourceSchema = await sourceProvider.schemaProvider.fetchSchema(finalSource);

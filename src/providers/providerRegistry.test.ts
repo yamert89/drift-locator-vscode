@@ -2,7 +2,7 @@ import { Defaults } from '../core/types';
 import { getProvider, registerProvider, supportedDbTypes } from './providerRegistry';
 
 describe('providerRegistry', () => {
-  it('returns providers for both database types', () => {
+  it('returns providers for both database engines', () => {
     const pgDefaults: Defaults = {
       host: 'localhost',
       port: 5432,

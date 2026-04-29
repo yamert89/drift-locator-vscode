@@ -1,6 +1,7 @@
 import { Client } from 'pg';
 import { ConnectionTester } from '../../providers/connectionTester';
 import { DbConnection } from '../../core/types';
+import { logError, sanitizeConnection } from '../../services/logger';
 
 export class PgConnectionTester implements ConnectionTester {
   async testConnection(connection: DbConnection): Promise<boolean> {
@@ -17,7 +18,10 @@ export class PgConnectionTester implements ConnectionTester {
       await client.connect();
       await client.query('SELECT 1');
       return true;
-    } catch {
+    } catch (error) {
+      logError('PostgreSQL connection test failed', error, {
+        connection: sanitizeConnection(connection),
+      });
       return false;
     } finally {
       await client.end().catch(() => {

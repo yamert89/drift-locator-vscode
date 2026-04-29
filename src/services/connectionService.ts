@@ -4,6 +4,7 @@ import * as fs from 'fs';
 import { DATABASE_TYPES, DatabaseType, DbConnection } from '../core/types';
 import { SecretService } from './secretService';
 import { getProvider } from '../providers/providerRegistry';
+import { logError, sanitizeConnection } from './logger';
 
 interface StoredConnection extends Omit<DbConnection, 'dbType' | 'schema'> {
   dbType?: string;
@@ -107,6 +108,9 @@ export class ConnectionService {
     const provider = getProvider(connection.dbType);
     if (!provider) {
       await this.updateConnectionValidationStatus(connection.id, false);
+      logError('Unknown database engine during validation', undefined, {
+        connection: sanitizeConnection(connection),
+      });
       vscode.window.showErrorMessage(`Unknown database engine: ${connection.dbType}`);
       return;
     }
@@ -122,6 +126,9 @@ export class ConnectionService {
       }
     } catch (e) {
       await this.updateConnectionValidationStatus(connection.id, false);
+      logError('Connection validation threw an error', e, {
+        connection: sanitizeConnection(connection),
+      });
       vscode.window.showErrorMessage(`Connection '${connection.name}' validation error: ${e}`);
     }
   }

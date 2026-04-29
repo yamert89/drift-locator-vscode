@@ -1,3 +1,16 @@
+jest.mock(
+  'vscode',
+  () => ({
+    window: {
+      createOutputChannel: jest.fn(() => ({
+        appendLine: jest.fn(),
+        show: jest.fn(),
+      })),
+    },
+  }),
+  { virtual: true }
+);
+
 import { DatabaseSchema, DatabaseObject } from './types';
 import { schemaToText, diffToText, exportSchemaToFile, exportDiffToFile } from './diffExporter';
 import { compareSchemas } from './schemaComparator';

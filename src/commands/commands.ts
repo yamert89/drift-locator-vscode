@@ -12,6 +12,7 @@ import { DatabaseType, Defaults } from '../core/types';
 import { getProvider, supportedDbTypes } from '../providers/providerRegistry';
 import { compareSchemas } from '../core/schemaComparator';
 import { exportSchemaToFile } from '../core/diffExporter';
+import { logError, sanitizeConnection, showLogs } from '../services/logger';
 
 function getDefaultsByType(): Record<DatabaseType, Defaults> {
   const defaults = {} as Record<DatabaseType, Defaults>;
@@ -46,7 +47,7 @@ export function registerCommands(
       );
       if (conn) {
         await connectionService.addConnection(conn);
-        connectionService.validateConnection(conn);
+        void connectionService.validateConnection(conn);
       }
     })
   );
@@ -69,8 +70,13 @@ export function registerCommands(
         if (updated) {
           try {
             await connectionService.updateConnection(target.connection.id, updated);
-            connectionService.validateConnection(updated);
+            void connectionService.validateConnection(updated);
           } catch (e: any) {
+            logError('Failed to update connection', e, {
+              oldConnectionId: target.connection.id,
+              updatedConnection: sanitizeConnection(updated),
+            });
+            showLogs();
             vscode.window.showErrorMessage(e.message);
           }
         }
@@ -141,6 +147,10 @@ export function registerCommands(
               const sourceProvider = getProvider(finalSource.dbType);
               const targetProvider = getProvider(finalTarget.dbType);
               if (!sourceProvider || !targetProvider) {
+                logError('Unsupported database engine during compare', undefined, {
+                  sourceDbType: finalSource.dbType,
+                  targetDbType: finalTarget.dbType,
+                });
                 vscode.window.showErrorMessage('Unsupported database engine.');
                 return;
               }
@@ -150,6 +160,7 @@ export function registerCommands(
 
               const workspace = vscode.workspace.workspaceFolders?.[0];
               if (!workspace) {
+                logError('Compare failed because no workspace folder is open');
                 vscode.window.showErrorMessage('No workspace folder open.');
                 return;
               }
@@ -170,6 +181,11 @@ export function registerCommands(
                 `Schema Comparison: ${finalSource.name} vs ${finalTarget.name}`
               );
             } catch (e: any) {
+              logError('Comparison failed', e, {
+                source: sanitizeConnection(finalSource),
+                target: sanitizeConnection(finalTarget),
+              });
+              showLogs();
               vscode.window.showErrorMessage(`Comparison failed: ${e.message}`);
             }
           }

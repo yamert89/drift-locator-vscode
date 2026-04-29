@@ -10,30 +10,36 @@ import { PgMeta } from './db/postgresql/pgMeta';
 import { MysqlSchemaProvider } from './db/mysql/mysqlSchemaProvider';
 import { MysqlConnectionTester } from './db/mysql/mysqlConnectionTester';
 import { MysqlMeta } from './db/mysql/mysqlMeta';
+import { logError } from './services/logger';
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
-  registerProvider('postgresql', {
-    schemaProvider: new PgSchemaProvider(),
-    connectionTester: new PgConnectionTester(),
-    meta: new PgMeta(),
-  });
-  registerProvider('mysql', {
-    schemaProvider: new MysqlSchemaProvider(),
-    connectionTester: new MysqlConnectionTester(),
-    meta: new MysqlMeta(),
-  });
+  try {
+    registerProvider('postgresql', {
+      schemaProvider: new PgSchemaProvider(),
+      connectionTester: new PgConnectionTester(),
+      meta: new PgMeta(),
+    });
+    registerProvider('mysql', {
+      schemaProvider: new MysqlSchemaProvider(),
+      connectionTester: new MysqlConnectionTester(),
+      meta: new MysqlMeta(),
+    });
 
-  const secretService = new SecretService(context.secrets);
-  const connectionService = new ConnectionService(context, secretService);
-  await connectionService.initialize();
-  const treeProvider = new ConnectionTreeProvider(connectionService);
-  const treeView = vscode.window.createTreeView('driftLocator.connections', {
-    treeDataProvider: treeProvider,
-    canSelectMany: true,
-  });
+    const secretService = new SecretService(context.secrets);
+    const connectionService = new ConnectionService(context, secretService);
+    await connectionService.initialize();
+    const treeProvider = new ConnectionTreeProvider(connectionService);
+    const treeView = vscode.window.createTreeView('driftLocator.connections', {
+      treeDataProvider: treeProvider,
+      canSelectMany: true,
+    });
 
-  const commands = registerCommands(context, connectionService, treeView);
-  context.subscriptions.push(treeView, ...commands);
+    const commands = registerCommands(context, connectionService, treeView);
+    context.subscriptions.push(treeView, ...commands);
+  } catch (error) {
+    logError('Extension activation failed', error);
+    throw error;
+  }
 }
 
 export function deactivate(): void {

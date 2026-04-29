@@ -1,0 +1,85 @@
+import * as vscode from 'vscode';
+import { DbConnection } from '../core/types';
+
+let outputChannel: vscode.OutputChannel | undefined;
+
+function getOutputChannel(): { appendLine: (value: string) => void; show: (preserveFocus?: boolean) => void } {
+  const createOutputChannel = vscode.window.createOutputChannel;
+  if (!createOutputChannel) {
+    return {
+      appendLine: (value: string) => console.log(value),
+      show: () => undefined,
+    };
+  }
+
+  outputChannel ??= createOutputChannel('Drift Locator');
+  return outputChannel;
+}
+
+function safeJson(value: unknown): string {
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return '[unserializable]';
+  }
+}
+
+function normalizeError(error: unknown): { message: string; stack?: string } {
+  if (error instanceof Error) {
+    return {
+      message: error.message,
+      stack: error.stack,
+    };
+  }
+
+  return {
+    message: typeof error === 'string' ? error : safeJson(error),
+  };
+}
+
+export function sanitizeConnection(connection: DbConnection): Record<string, unknown> {
+  return {
+    id: connection.id,
+    name: connection.name,
+    host: connection.host,
+    port: connection.port,
+    database: connection.database,
+    schema: connection.schema,
+    username: connection.username,
+    savePassword: connection.savePassword,
+    isValid: connection.isValid,
+    dbType: connection.dbType,
+  };
+}
+
+function appendError(message: string, meta?: unknown): void {
+  const timestamp = new Date().toISOString();
+  const suffix = meta === undefined ? '' : ` ${safeJson(meta)}`;
+  getOutputChannel().appendLine(`[${timestamp}] [ERROR] ${message}${suffix}`);
+}
+
+function appendWarn(message: string, meta?: unknown): void {
+  const timestamp = new Date().toISOString();
+  const suffix = meta === undefined ? '' : ` ${safeJson(meta)}`;
+  getOutputChannel().appendLine(`[${timestamp}] [WARN] ${message}${suffix}`);
+}
+
+export function logWarn(message: string, error?: unknown, meta?: unknown): void {
+  const normalized = error === undefined ? undefined : normalizeError(error);
+  appendWarn(message, {
+    ...((meta as Record<string, unknown> | undefined) ?? {}),
+    ...(normalized ?? {}),
+  });
+}
+
+export function logError(message: string, error?: unknown, meta?: unknown): void {
+  const normalized = error === undefined ? undefined : normalizeError(error);
+  appendError(message, {
+    ...((meta as Record<string, unknown> | undefined) ?? {}),
+    ...(normalized ?? {}),
+  });
+}
+
+export function showLogs(preserveFocus = true): void {
+  getOutputChannel().show(preserveFocus);
+}

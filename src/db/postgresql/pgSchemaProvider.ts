@@ -2,6 +2,7 @@ import { Client } from 'pg';
 import { SchemaProvider } from '../../providers/schemaProvider';
 import { DbConnection, DatabaseObject, DatabaseSchema } from '../../core/types';
 import * as objects from './pgObjects';
+import { logError, logWarn, sanitizeConnection } from '../../services/logger';
 
 export class PgSchemaProvider implements SchemaProvider {
   async fetchSchema(connection: DbConnection): Promise<DatabaseSchema> {
@@ -18,6 +19,11 @@ export class PgSchemaProvider implements SchemaProvider {
       await client.connect();
       const result = await this.fetchSchemaFromClient(client, connection.schema);
       return result;
+    } catch (error) {
+      logError('PostgreSQL schema fetch failed', error, {
+        connection: sanitizeConnection(connection),
+      });
+      throw error;
     } finally {
       await client.end().catch(() => {
         /* ignore */
@@ -68,8 +74,8 @@ export class PgSchemaProvider implements SchemaProvider {
   private async fetchSafely(objectType: string, fetcher: () => Promise<void>): Promise<void> {
     try {
       await fetcher();
-    } catch (e) {
-      console.warn(`Failed to fetch ${objectType}:`, e);
+    } catch (error) {
+      logWarn(`Failed to fetch PostgreSQL ${objectType}`, error);
     }
   }
 

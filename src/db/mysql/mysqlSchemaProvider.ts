@@ -2,6 +2,7 @@ import mysql from 'mysql2/promise';
 import { DbConnection, DatabaseObject, DatabaseSchema } from '../../core/types';
 import { SchemaProvider } from '../../providers/schemaProvider';
 import * as objects from './mysqlObjects';
+import { logError, logWarn, sanitizeConnection } from '../../services/logger';
 
 const SYSTEM_SCHEMAS = ['information_schema', 'mysql', 'performance_schema', 'sys'];
 
@@ -22,6 +23,11 @@ export class MysqlSchemaProvider implements SchemaProvider {
       });
 
       return await this.fetchSchemaFromClient(client, connection.schema);
+    } catch (error) {
+      logError('MySQL schema fetch failed', error, {
+        connection: sanitizeConnection(connection),
+      });
+      throw error;
     } finally {
       await client?.end().catch(() => {
         /* ignore */
@@ -75,7 +81,7 @@ export class MysqlSchemaProvider implements SchemaProvider {
     try {
       await action();
     } catch (error) {
-      console.warn(`Failed to fetch MySQL ${section}:`, error);
+      logWarn(`Failed to fetch MySQL ${section}`, error);
     }
   }
 

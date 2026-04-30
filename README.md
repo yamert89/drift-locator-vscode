@@ -1,4 +1,4 @@
-# Drift Locator for VS Code
+# Drift Locator
 
 VS Code extension for comparing database schemas across different instances.
 
@@ -58,3 +58,5 @@ npm test
 ## License
 
 MIT
+
+> Also [available](https://plugins.jetbrains.com/plugin/31138-drift-locator?noRedirect=true) for JetBrains IDEs. 

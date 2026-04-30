@@ -12,6 +12,29 @@ describe('MySQL integration', () => {
   let connection: DbConnection;
   let runtimeUnavailableMessage: string | undefined;
 
+  async function connectWithRetry(config: mysql.ConnectionOptions): Promise<mysql.Connection> {
+    let lastError: unknown;
+
+    for (let attempt = 1; attempt <= 10; attempt += 1) {
+      let client: mysql.Connection | undefined;
+      try {
+        client = await mysql.createConnection(config);
+        await client.query('SELECT 1');
+        return client;
+      } catch (error) {
+        lastError = error;
+        await client?.end().catch(() => {
+          /* ignore */
+        });
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+      }
+    }
+
+    throw lastError instanceof Error
+      ? lastError
+      : new Error('Unable to connect to MySQL container after retries');
+  }
+
   beforeAll(async () => {
     try {
       container = await new GenericContainer('mysql:8.0')
@@ -37,7 +60,7 @@ describe('MySQL integration', () => {
         dbType: 'mysql',
       };
 
-      setupClient = await mysql.createConnection({
+      setupClient = await connectWithRetry({
         host: connection.host,
         port: connection.port,
         database: connection.database,

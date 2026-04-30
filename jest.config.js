@@ -7,7 +7,9 @@ module.exports = {
   testMatch: isIntegration
     ? ['**/?(*.)+(integration.test).ts']
     : ['**/__tests__/**/*.ts', '**/?(*.)+(spec|test).ts'],
-  testPathIgnorePatterns: isIntegration ? [] : ['<rootDir>/src/integration/'],
+  testPathIgnorePatterns: isIntegration
+    ? []
+    : ['<rootDir>/src/integration/', '<rootDir>/src/test/'],
   transform: {
     '^.+\\.ts$': 'ts-jest',
   },

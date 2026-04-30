@@ -1,10 +1,31 @@
-import * as vscode from 'vscode';
+import type { OutputChannel } from 'vscode';
 import { DbConnection } from '../core/types';
 
-let outputChannel: vscode.OutputChannel | undefined;
+type OutputChannelLike = Pick<OutputChannel, 'appendLine' | 'show'>;
 
-function getOutputChannel(): { appendLine: (value: string) => void; show: (preserveFocus?: boolean) => void } {
-  const createOutputChannel = vscode.window.createOutputChannel;
+let outputChannel: OutputChannelLike | undefined;
+
+function getVscodeModule():
+  | {
+      window?: {
+        createOutputChannel?: (name: string) => OutputChannelLike;
+      };
+    }
+  | undefined {
+  try {
+    // Keep logger usable in plain Node/Jest environments where `vscode` is unavailable.
+    return require('vscode') as {
+      window?: {
+        createOutputChannel?: (name: string) => OutputChannelLike;
+      };
+    };
+  } catch {
+    return undefined;
+  }
+}
+
+function getOutputChannel(): OutputChannelLike {
+  const createOutputChannel = getVscodeModule()?.window?.createOutputChannel;
   if (!createOutputChannel) {
     return {
       appendLine: (value: string) => console.log(value),

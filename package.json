@@ -102,6 +102,7 @@
     "test": "jest",
     "test:integration": "JEST_INTEGRATION=1 jest --runInBand",
     "test:vscode": "npm run compile && vscode-test --fail-zero --reporter spec",
+    "test:all": "npm test -- --runInBand && npm run test:integration && npm run test:vscode",
     "package": "vsce package",
     "lint": "eslint src --ext .ts",
     "lint:fix": "eslint src --ext .ts --fix",

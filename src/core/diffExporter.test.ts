@@ -34,6 +34,7 @@ describe('schemaToText', () => {
   it('renders objects sorted by type then name', () => {
     const schema = new DatabaseSchema([
       makeObj('b_table', 'TABLE', [makeObj('id', 'COLUMN'), makeObj('name', 'COLUMN')]),
+      makeObj('public', 'SCHEMA'),
       makeObj('a_view', 'VIEW'),
       makeObj('a_table', 'TABLE'),
     ]);
@@ -43,6 +44,8 @@ describe('schemaToText', () => {
     expect(typeLines[0]).toBe('[TABLE] a_table');
     expect(typeLines[1]).toBe('[TABLE] b_table');
     expect(typeLines[2]).toBe('[VIEW] a_view');
+    expect(text).not.toContain('[SCHEMA] public');
+    expect(text).toContain('Total objects: 3');
   });
 
   it('does not throw when a child object is missing a name', () => {

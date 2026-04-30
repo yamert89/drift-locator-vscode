@@ -31,10 +31,11 @@ export function schemaToText(schema: DatabaseSchema, schemaName?: string): strin
   if (schemaName) {
     sb.push(`Schema: ${schemaName}`);
   }
-  sb.push(`Total objects: ${schema.objects.length}`);
+  const visibleObjects = schema.objects.filter((obj) => obj.type !== 'SCHEMA');
+  sb.push(`Total objects: ${visibleObjects.length}`);
   sb.push('');
 
-  const sortedObjects = schema.objects.slice().sort((a, b) => {
+  const sortedObjects = visibleObjects.slice().sort((a, b) => {
     const typeCmp = sortType(a).localeCompare(sortType(b));
     if (typeCmp !== 0) {
       return typeCmp;

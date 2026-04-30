@@ -135,20 +135,43 @@ describe('MySQL integration', () => {
       ])
     );
 
+    const activeUsersView = schema.objects.find(
+      (object) => object.type === 'VIEW' && object.name === 'appdb.active_users'
+    );
+    expect(activeUsersView?.objectName).toBe('active_users');
+    expect(activeUsersView?.children?.map((child) => child.name)).toEqual(['id', 'email']);
+
     const usersTable = schema.objects.find(
       (object) => object.type === 'TABLE' && object.name === 'appdb.users'
     );
     expect(
       usersTable?.children?.some((child) => child.type === 'COLUMN' && child.name === 'email')
     ).toBe(true);
-    expect(usersTable?.children?.some((child) => child.type === 'INDEX')).toBe(true);
-    expect(usersTable?.children?.some((child) => child.type === 'CONSTRAINT')).toBe(true);
+    expect(usersTable?.children?.some((child) => child.type === 'INDEX' && !!child.name)).toBe(true);
+    expect(
+      usersTable?.children?.some((child) => child.type === 'CONSTRAINT' && !!child.name)
+    ).toBe(true);
+    expect(usersTable?.objectName).toBe('users');
 
     const auditTable = schema.objects.find(
       (object) => object.type === 'TABLE' && object.name === 'appdb.audit_log'
     );
     expect(auditTable?.children?.some((child) => child.type === 'PARTITION')).toBe(true);
-    expect(schema.objects.some((object) => object.type === 'GRANT')).toBe(true);
-    expect(schema.objects.some((object) => object.type === 'USER')).toBe(true);
+    expect(auditTable?.objectName).toBe('audit_log');
+
+    expect(
+      schema.objects.some((object) => object.type === 'FUNCTION' && object.objectName === 'user_count')
+    ).toBe(true);
+    expect(
+      schema.objects.some((object) => object.type === 'PROCEDURE' && object.objectName === 'touch_users')
+    ).toBe(true);
+    expect(
+      schema.objects.some((object) => object.type === 'TRIGGER' && object.objectName === 'users_before_insert')
+    ).toBe(true);
+    expect(
+      schema.objects.some((object) => object.type === 'EVENT' && object.objectName === 'prune_audit_log')
+    ).toBe(true);
+    expect(schema.objects.some((object) => object.type === 'GRANT' && !!object.name)).toBe(true);
+    expect(schema.objects.some((object) => object.type === 'USER' && !!object.name)).toBe(true);
   });
 });

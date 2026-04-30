@@ -111,7 +111,7 @@ export class MysqlSchemaProvider implements SchemaProvider {
     const rows = await this.queryRows(
       client,
       `
-        SELECT schema_name
+        SELECT schema_name AS schema_name
         FROM information_schema.schemata
         WHERE 1 = 1 ${this.schemaFilterClause('schema_name', schemaName)}
         ORDER BY schema_name
@@ -134,7 +134,9 @@ export class MysqlSchemaProvider implements SchemaProvider {
     const rows = await this.queryRows(
       client,
       `
-        SELECT table_schema, table_name
+        SELECT
+          table_schema AS schema_name,
+          table_name AS table_name
         FROM information_schema.tables
         WHERE table_type = 'BASE TABLE'
           ${this.schemaFilterClause('table_schema', schemaName)}
@@ -144,9 +146,9 @@ export class MysqlSchemaProvider implements SchemaProvider {
     );
 
     return rows.map((row) => {
-      const key = `${row.table_schema}|${row.table_name}`;
+      const key = `${row.schema_name}|${row.table_name}`;
       return objects.createMysqlTable(
-        row.table_schema,
+        row.schema_name,
         row.table_name,
         columnsByTable.get(key) ?? [],
         indexesByTable.get(key) ?? [],
@@ -163,8 +165,16 @@ export class MysqlSchemaProvider implements SchemaProvider {
     const rows = await this.queryRows(
       client,
       `
-        SELECT table_schema, table_name, column_name, column_type, is_nullable, column_default,
-               ordinal_position, extra, generation_expression
+        SELECT
+               table_schema AS schema_name,
+               table_name AS table_name,
+               column_name AS column_name,
+               column_type AS column_type,
+               is_nullable AS is_nullable,
+               column_default AS column_default,
+               ordinal_position AS ordinal_position,
+               extra AS extra,
+               generation_expression AS generation_expression
         FROM information_schema.columns
         WHERE 1 = 1 ${this.schemaFilterClause('table_schema', schemaName)}
         ORDER BY table_schema, table_name, ordinal_position
@@ -174,7 +184,7 @@ export class MysqlSchemaProvider implements SchemaProvider {
 
     const columnsByTable = new Map<string, DatabaseObject[]>();
     for (const row of rows) {
-      const key = `${row.table_schema}|${row.table_name}`;
+      const key = `${row.schema_name}|${row.table_name}`;
       const list = columnsByTable.get(key) ?? [];
       list.push(
         objects.createMysqlColumn(
@@ -200,8 +210,14 @@ export class MysqlSchemaProvider implements SchemaProvider {
     const rows = await this.queryRows(
       client,
       `
-        SELECT table_schema, table_name, index_name, non_unique, index_type,
-               seq_in_index, column_name
+        SELECT
+               table_schema AS schema_name,
+               table_name AS table_name,
+               index_name AS index_name,
+               non_unique AS non_unique,
+               index_type AS index_type,
+               seq_in_index AS seq_in_index,
+               column_name AS column_name
         FROM information_schema.statistics
         WHERE 1 = 1 ${this.schemaFilterClause('table_schema', schemaName)}
         ORDER BY table_schema, table_name, index_name, seq_in_index
@@ -222,13 +238,13 @@ export class MysqlSchemaProvider implements SchemaProvider {
     >();
 
     for (const row of rows) {
-      const key = `${row.table_schema}|${row.table_name}|${row.index_name}`;
+      const key = `${row.schema_name}|${row.table_name}|${row.index_name}`;
       const columns = indexColumns.get(key) ?? [];
       columns.push(row.column_name);
       indexColumns.set(key, columns);
       if (!indexMeta.has(key)) {
         indexMeta.set(key, {
-          tableSchema: row.table_schema,
+          tableSchema: row.schema_name,
           tableName: row.table_name,
           indexName: row.index_name,
           nonUnique: Number(row.non_unique),
@@ -262,9 +278,13 @@ export class MysqlSchemaProvider implements SchemaProvider {
     const rows = await this.queryRows(
       client,
       `
-        SELECT tc.table_schema, tc.table_name, tc.constraint_name, tc.constraint_type,
+        SELECT
+               tc.table_schema AS schema_name,
+               tc.table_name AS table_name,
+               tc.constraint_name AS constraint_name,
+               tc.constraint_type AS constraint_type,
                GROUP_CONCAT(kcu.column_name ORDER BY kcu.ordinal_position SEPARATOR ',') AS column_names,
-               rc.referenced_table_name,
+               rc.referenced_table_name AS referenced_table_name,
                GROUP_CONCAT(kcu.referenced_column_name ORDER BY kcu.ordinal_position SEPARATOR ',') AS referenced_column_names
         FROM information_schema.table_constraints tc
         LEFT JOIN information_schema.key_column_usage kcu
@@ -283,7 +303,7 @@ export class MysqlSchemaProvider implements SchemaProvider {
 
     const constraintsByTable = new Map<string, DatabaseObject[]>();
     for (const row of rows) {
-      const key = `${row.table_schema}|${row.table_name}`;
+      const key = `${row.schema_name}|${row.table_name}`;
       const list = constraintsByTable.get(key) ?? [];
       let definition = row.constraint_type;
       if (row.constraint_type === 'PRIMARY KEY') {
@@ -312,7 +332,10 @@ export class MysqlSchemaProvider implements SchemaProvider {
     const viewRows = await this.queryRows(
       client,
       `
-        SELECT table_schema, table_name, view_definition
+        SELECT
+          table_schema AS schema_name,
+          table_name AS view_name,
+          view_definition AS view_definition_text
         FROM information_schema.views
         WHERE 1 = 1 ${this.schemaFilterClause('table_schema', schemaName)}
         ORDER BY table_schema, table_name
@@ -324,10 +347,10 @@ export class MysqlSchemaProvider implements SchemaProvider {
 
     return viewRows.map((row) =>
       objects.createMysqlView(
-        row.table_schema,
-        row.table_name,
-        row.view_definition ?? null,
-        columnsByView.get(`${row.table_schema}|${row.table_name}`) ?? []
+        row.schema_name,
+        row.view_name,
+        row.view_definition_text ?? null,
+        columnsByView.get(`${row.schema_name}|${row.view_name}`) ?? []
       )
     );
   }
@@ -339,8 +362,16 @@ export class MysqlSchemaProvider implements SchemaProvider {
     const rows = await this.queryRows(
       client,
       `
-        SELECT c.table_schema, c.table_name, c.column_name, c.column_type, c.is_nullable,
-               c.column_default, c.ordinal_position, c.extra, c.generation_expression
+        SELECT
+               c.table_schema AS schema_name,
+               c.table_name AS view_name,
+               c.column_name AS column_name,
+               c.column_type AS column_type,
+               c.is_nullable AS is_nullable,
+               c.column_default AS column_default,
+               c.ordinal_position AS ordinal_position,
+               c.extra AS extra,
+               c.generation_expression AS generation_expression
         FROM information_schema.columns c
         INNER JOIN information_schema.views v
           ON c.table_schema = v.table_schema
@@ -353,7 +384,7 @@ export class MysqlSchemaProvider implements SchemaProvider {
 
     const columnsByView = new Map<string, DatabaseObject[]>();
     for (const row of rows) {
-      const key = `${row.table_schema}|${row.table_name}`;
+      const key = `${row.schema_name}|${row.view_name}`;
       const list = columnsByView.get(key) ?? [];
       list.push(
         objects.createMysqlColumn(
@@ -380,7 +411,12 @@ export class MysqlSchemaProvider implements SchemaProvider {
     const rows = await this.queryRows(
       client,
       `
-        SELECT routine_schema, routine_name, routine_type, routine_definition, dtd_identifier
+        SELECT
+               routine_schema AS schema_name,
+               routine_name AS routine_name,
+               routine_type AS routine_type,
+               routine_definition AS routine_definition,
+               dtd_identifier AS dtd_identifier
         FROM information_schema.routines
         WHERE 1 = 1 ${this.schemaFilterClause('routine_schema', schemaName)}
         ORDER BY routine_schema, routine_name
@@ -390,12 +426,12 @@ export class MysqlSchemaProvider implements SchemaProvider {
 
     return rows.map((row) =>
       objects.createMysqlRoutine(
-        row.routine_schema,
+        row.schema_name,
         row.routine_name,
         row.routine_type,
         row.routine_definition ?? null,
         row.dtd_identifier ?? null,
-        parametersByRoutine.get(`${row.routine_schema}|${row.routine_name}`) ?? []
+        parametersByRoutine.get(`${row.schema_name}|${row.routine_name}`) ?? []
       )
     );
   }
@@ -407,7 +443,13 @@ export class MysqlSchemaProvider implements SchemaProvider {
     const rows = await this.queryRows(
       client,
       `
-        SELECT specific_schema, specific_name, parameter_name, parameter_mode, data_type, ordinal_position
+        SELECT
+               specific_schema AS schema_name,
+               specific_name AS routine_name,
+               parameter_name AS parameter_name,
+               parameter_mode AS parameter_mode,
+               data_type AS data_type,
+               ordinal_position AS ordinal_position
         FROM information_schema.parameters
         WHERE ordinal_position > 0
           ${this.schemaFilterClause('specific_schema', schemaName)}
@@ -418,7 +460,7 @@ export class MysqlSchemaProvider implements SchemaProvider {
 
     const parametersByRoutine = new Map<string, DatabaseObject[]>();
     for (const row of rows) {
-      const key = `${row.specific_schema}|${row.specific_name}`;
+      const key = `${row.schema_name}|${row.routine_name}`;
       const list = parametersByRoutine.get(key) ?? [];
       list.push(
         objects.createMysqlRoutineParameter(
@@ -441,8 +483,13 @@ export class MysqlSchemaProvider implements SchemaProvider {
     const rows = await this.queryRows(
       client,
       `
-        SELECT trigger_schema, trigger_name, event_object_table, action_timing,
-               event_manipulation, action_statement
+        SELECT
+               trigger_schema AS schema_name,
+               trigger_name AS trigger_name,
+               event_object_table AS event_object_table,
+               action_timing AS action_timing,
+               event_manipulation AS event_manipulation,
+               action_statement AS action_statement
         FROM information_schema.triggers
         WHERE 1 = 1 ${this.schemaFilterClause('trigger_schema', schemaName)}
         ORDER BY trigger_schema, trigger_name
@@ -452,7 +499,7 @@ export class MysqlSchemaProvider implements SchemaProvider {
 
     return rows.map((row) =>
       objects.createMysqlTrigger(
-        row.trigger_schema,
+        row.schema_name,
         row.trigger_name,
         row.event_object_table,
         row.action_timing,
@@ -469,7 +516,12 @@ export class MysqlSchemaProvider implements SchemaProvider {
     const rows = await this.queryRows(
       client,
       `
-        SELECT event_schema, event_name, event_definition, event_type, status
+        SELECT
+               event_schema AS schema_name,
+               event_name AS event_name,
+               event_definition AS event_definition,
+               event_type AS event_type,
+               status AS status
         FROM information_schema.events
         WHERE 1 = 1 ${this.schemaFilterClause('event_schema', schemaName)}
         ORDER BY event_schema, event_name
@@ -479,7 +531,7 @@ export class MysqlSchemaProvider implements SchemaProvider {
 
     return rows.map((row) =>
       objects.createMysqlEvent(
-        row.event_schema,
+        row.schema_name,
         row.event_name,
         row.event_definition ?? null,
         row.event_type,
@@ -495,8 +547,13 @@ export class MysqlSchemaProvider implements SchemaProvider {
     const rows = await this.queryRows(
       client,
       `
-        SELECT table_schema, table_name, partition_name, partition_method,
-               partition_expression, partition_description
+        SELECT
+               table_schema AS schema_name,
+               table_name AS table_name,
+               partition_name AS partition_name,
+               partition_method AS partition_method,
+               partition_expression AS partition_expression,
+               partition_description AS partition_description
         FROM information_schema.partitions
         WHERE partition_name IS NOT NULL
           ${this.schemaFilterClause('table_schema', schemaName)}
@@ -507,7 +564,7 @@ export class MysqlSchemaProvider implements SchemaProvider {
 
     const partitionsByTable = new Map<string, DatabaseObject[]>();
     for (const row of rows) {
-      const key = `${row.table_schema}|${row.table_name}`;
+      const key = `${row.schema_name}|${row.table_name}`;
       const list = partitionsByTable.get(key) ?? [];
       list.push(
         objects.createMysqlPartition(
@@ -532,7 +589,10 @@ export class MysqlSchemaProvider implements SchemaProvider {
     const userPrivileges = await this.queryRows(
       client,
       `
-        SELECT grantee, privilege_type, is_grantable
+        SELECT
+               grantee AS grantee,
+               privilege_type AS privilege_type,
+               is_grantable AS is_grantable
         FROM information_schema.user_privileges
         ORDER BY grantee, privilege_type
       `
@@ -551,7 +611,11 @@ export class MysqlSchemaProvider implements SchemaProvider {
     const schemaPrivileges = await this.queryRows(
       client,
       `
-        SELECT grantee, privilege_type, is_grantable, table_schema
+        SELECT
+               grantee AS grantee,
+               privilege_type AS privilege_type,
+               is_grantable AS is_grantable,
+               table_schema AS schema_name
         FROM information_schema.schema_privileges
         WHERE 1 = 1 ${this.schemaFilterClause('table_schema', schemaName)}
         ORDER BY grantee, table_schema, privilege_type
@@ -561,7 +625,7 @@ export class MysqlSchemaProvider implements SchemaProvider {
     for (const row of schemaPrivileges) {
       grants.push(
         objects.createMysqlGrant(
-          `SCHEMA:${row.table_schema}`,
+          `SCHEMA:${row.schema_name}`,
           row.grantee,
           row.privilege_type,
           row.is_grantable === 'YES'
@@ -572,7 +636,12 @@ export class MysqlSchemaProvider implements SchemaProvider {
     const tablePrivileges = await this.queryRows(
       client,
       `
-        SELECT grantee, privilege_type, is_grantable, table_schema, table_name
+        SELECT
+               grantee AS grantee,
+               privilege_type AS privilege_type,
+               is_grantable AS is_grantable,
+               table_schema AS schema_name,
+               table_name AS table_name
         FROM information_schema.table_privileges
         WHERE 1 = 1 ${this.schemaFilterClause('table_schema', schemaName)}
         ORDER BY grantee, table_schema, table_name, privilege_type
@@ -582,7 +651,7 @@ export class MysqlSchemaProvider implements SchemaProvider {
     for (const row of tablePrivileges) {
       grants.push(
         objects.createMysqlGrant(
-          `TABLE:${row.table_schema}.${row.table_name}`,
+          `TABLE:${row.schema_name}.${row.table_name}`,
           row.grantee,
           row.privilege_type,
           row.is_grantable === 'YES'
@@ -597,12 +666,14 @@ export class MysqlSchemaProvider implements SchemaProvider {
     const rows = await this.queryRows(
       client,
       `
-        SELECT user, host
+        SELECT
+               user AS user_name,
+               host AS host_name
         FROM mysql.user
         ORDER BY user, host
       `
     );
 
-    return rows.map((row) => objects.createMysqlUser(row.user, row.host));
+    return rows.map((row) => objects.createMysqlUser(row.user_name, row.host_name));
   }
 }

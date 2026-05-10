@@ -12,7 +12,13 @@ jest.mock(
 );
 
 import { DatabaseSchema, DatabaseObject } from './types';
-import { schemaToText, diffToText, exportSchemaToFile, exportDiffToFile } from './diffExporter';
+import {
+  schemaToText,
+  diffToText,
+  exportSchemaToFile,
+  exportDiffToFile,
+  SchemaReportMetadata,
+} from './diffExporter';
 import { compareSchemas } from './schemaComparator';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -23,10 +29,18 @@ function makeObj(name: string, type: string, children?: DatabaseObject[]): Datab
 }
 
 describe('schemaToText', () => {
+  const networkMetadata: SchemaReportMetadata = {
+    connectionName: 'primary-db',
+    endpoint: 'db.example:5432/appdb',
+    scope: 'public',
+  };
+
   it('renders empty schema', () => {
     const schema = new DatabaseSchema([]);
-    const text = schemaToText(schema, 'public');
+    const text = schemaToText(schema, networkMetadata);
     expect(text).toContain('=== Database Schema ===');
+    expect(text).toContain('Connection: primary-db');
+    expect(text).toContain('Endpoint: db.example:5432/appdb');
     expect(text).toContain('Schema: public');
     expect(text).toContain('Total objects: 0');
   });
@@ -66,6 +80,18 @@ describe('schemaToText', () => {
     ]);
 
     expect(() => schemaToText(schema)).not.toThrow();
+  });
+
+  it('renders sqlite metadata without schema scope', () => {
+    const schema = new DatabaseSchema([makeObj('users', 'TABLE')]);
+    const text = schemaToText(schema, {
+      connectionName: 'local-sqlite',
+      endpoint: '/tmp/local.db',
+    });
+
+    expect(text).toContain('Connection: local-sqlite');
+    expect(text).toContain('Endpoint: /tmp/local.db');
+    expect(text).not.toContain('Schema:');
   });
 });
 
@@ -112,8 +138,14 @@ describe('export functions', () => {
   it('exports schema to file', async () => {
     const schema = new DatabaseSchema([makeObj('t1', 'TABLE')]);
     const filePath = path.join(tmpDir, 'schema.txt');
-    await exportSchemaToFile(schema, filePath, 'public');
+    await exportSchemaToFile(schema, filePath, {
+      connectionName: 'primary-db',
+      endpoint: 'db.example:5432/appdb',
+      scope: 'public',
+    });
     const content = fs.readFileSync(filePath, 'utf-8');
+    expect(content).toContain('Connection: primary-db');
+    expect(content).toContain('Endpoint: db.example:5432/appdb');
     expect(content).toContain('Schema: public');
     expect(content).toContain('[TABLE] t1');
   });

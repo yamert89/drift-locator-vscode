@@ -157,6 +157,18 @@ suite('Drift Locator UI Integration', function () {
 
     const sourceText = fs.readFileSync(sourceFile, 'utf-8');
     const targetText = fs.readFileSync(targetFile, 'utf-8');
+    assert.ok(sourceText.includes(`Connection: ${sourceName}`));
+    assert.ok(targetText.includes(`Connection: ${targetName}`));
+    assert.ok(
+      sourceText.includes(
+        `Endpoint: ${postgresContainer.getHost()}:${postgresContainer.getMappedPort(5432)}/appdb`
+      )
+    );
+    assert.ok(
+      targetText.includes(
+        `Endpoint: ${postgresContainer.getHost()}:${postgresContainer.getMappedPort(5432)}/appdb`
+      )
+    );
     assert.ok(sourceText.includes('Schema: source_schema'));
     assert.ok(targetText.includes('Schema: target_schema'));
     assert.notStrictEqual(sourceText, targetText);
@@ -205,10 +217,66 @@ suite('Drift Locator UI Integration', function () {
 
     const sourceText = fs.readFileSync(sourceFile, 'utf-8');
     const targetText = fs.readFileSync(targetFile, 'utf-8');
+    assert.ok(sourceText.includes(`Connection: ${sourceName}`));
+    assert.ok(targetText.includes(`Connection: ${targetName}`));
+    assert.ok(
+      sourceText.includes(
+        `Endpoint: ${mysqlContainer.getHost()}:${mysqlContainer.getMappedPort(3306)}/appdb_a`
+      )
+    );
+    assert.ok(
+      targetText.includes(
+        `Endpoint: ${mysqlContainer.getHost()}:${mysqlContainer.getMappedPort(3306)}/appdb_b`
+      )
+    );
     assert.ok(sourceText.includes('Schema: appdb_a'));
     assert.ok(targetText.includes('Schema: appdb_b'));
     assert.notStrictEqual(sourceText, targetText);
     markTestCompleted(DatabaseType.MySQL);
+  });
+
+  test('distinguishes reports when PostgreSQL schema names are identical', async () => {
+    const suffix = `${Date.now()}`;
+    const sourceName = `pg-same-schema-source-${suffix}`;
+    const targetName = `pg-same-schema-target-${suffix}`;
+
+    await addConnectionViaUi({
+      name: sourceName,
+      dbType: DatabaseType.PostgreSQL,
+      host: postgresContainer.getHost(),
+      port: postgresContainer.getMappedPort(5432),
+      database: 'appdb',
+      schema: 'public',
+      username: 'postgres',
+      password: 'postgres',
+    });
+
+    await addConnectionViaUi({
+      name: targetName,
+      dbType: DatabaseType.PostgreSQL,
+      host: postgresContainer.getHost(),
+      port: postgresContainer.getMappedPort(5432),
+      database: 'appdb',
+      schema: 'public',
+      username: 'postgres',
+      password: 'postgres',
+    });
+
+    const stored = await waitForStoredConnections(2);
+    const source = withPassword(findConnection(stored, sourceName), 'postgres');
+    const target = withPassword(findConnection(stored, targetName), 'postgres');
+
+    await compareConnectionsViaUi([source, target]);
+
+    const reportDir = await waitForLatestReportDir();
+    const sourceText = fs.readFileSync(path.join(reportDir, `${sourceName}.txt`), 'utf-8');
+    const targetText = fs.readFileSync(path.join(reportDir, `${targetName}.txt`), 'utf-8');
+
+    assert.ok(sourceText.includes('Schema: public'));
+    assert.ok(targetText.includes('Schema: public'));
+    assert.ok(sourceText.includes(`Connection: ${sourceName}`));
+    assert.ok(targetText.includes(`Connection: ${targetName}`));
+    assert.notStrictEqual(sourceText, targetText);
   });
 
   async function addConnectionViaUi(connection: {

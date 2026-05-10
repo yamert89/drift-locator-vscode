@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.2.0]
+
+### Added
+
+- SQLite support for local database file comparison.
+- SQLite schema snapshot support for tables, columns, generated columns, indexes, foreign keys, views, and triggers.
+
+### Changed
+
+- Exported schema reports now make source and target easier to distinguish when schema names are the same.
+
 ## [1.1.0]
 
 ### Added

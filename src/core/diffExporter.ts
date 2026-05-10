@@ -2,6 +2,12 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { DatabaseObject, DatabaseSchema, SchemaDiff } from './types';
 
+export interface SchemaReportMetadata {
+  connectionName: string;
+  endpoint: string;
+  scope?: string;
+}
+
 function displayName(obj: DatabaseObject): string {
   return obj.objectName ?? obj.name ?? '(unnamed)';
 }
@@ -25,11 +31,15 @@ function appendSchemaObject(sb: string[], obj: DatabaseObject, indent: number): 
   }
 }
 
-export function schemaToText(schema: DatabaseSchema, schemaName?: string): string {
+export function schemaToText(schema: DatabaseSchema, metadata?: SchemaReportMetadata): string {
   const sb: string[] = [];
   sb.push('=== Database Schema ===');
-  if (schemaName) {
-    sb.push(`Schema: ${schemaName}`);
+  if (metadata) {
+    sb.push(`Connection: ${metadata.connectionName}`);
+    sb.push(`Endpoint: ${metadata.endpoint}`);
+    if (metadata.scope) {
+      sb.push(`Schema: ${metadata.scope}`);
+    }
   }
   const visibleObjects = schema.objects.filter((obj) => obj.type !== 'SCHEMA');
   sb.push(`Total objects: ${visibleObjects.length}`);
@@ -114,9 +124,9 @@ export function diffToText(diff: SchemaDiff): string {
 export async function exportSchemaToFile(
   schema: DatabaseSchema,
   outputPath: string,
-  schemaName?: string
+  metadata?: SchemaReportMetadata
 ): Promise<void> {
-  const text = schemaToText(schema, schemaName);
+  const text = schemaToText(schema, metadata);
   await fs.promises.mkdir(path.dirname(outputPath), { recursive: true });
   await fs.promises.writeFile(outputPath, text, 'utf-8');
 }

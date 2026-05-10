@@ -22,6 +22,20 @@ function getConnectionScope(connection: { dbType: DatabaseType; schema: string |
   return connection.schema ?? undefined;
 }
 
+function getConnectionEndpoint(connection: {
+  dbType: DatabaseType;
+  host: string;
+  port: number;
+  database: string;
+  filePath: string;
+}): string {
+  if (connection.dbType === DatabaseType.SQLite) {
+    return connection.filePath;
+  }
+
+  return `${connection.host}:${connection.port}/${connection.database}`;
+}
+
 function getDefaultsByType(): Record<DatabaseType, Defaults> {
   const defaults = {} as Record<DatabaseType, Defaults>;
 
@@ -180,8 +194,16 @@ export function registerCommands(
               const sourceFile = path.join(reportDir, `${finalSource.name}.txt`);
               const targetFile = path.join(reportDir, `${finalTarget.name}.txt`);
 
-              await exportSchemaToFile(sourceSchema, sourceFile, getConnectionScope(finalSource));
-              await exportSchemaToFile(targetSchema, targetFile, getConnectionScope(finalTarget));
+              await exportSchemaToFile(sourceSchema, sourceFile, {
+                connectionName: finalSource.name,
+                endpoint: getConnectionEndpoint(finalSource),
+                scope: getConnectionScope(finalSource),
+              });
+              await exportSchemaToFile(targetSchema, targetFile, {
+                connectionName: finalTarget.name,
+                endpoint: getConnectionEndpoint(finalTarget),
+                scope: getConnectionScope(finalTarget),
+              });
 
               await vscode.commands.executeCommand(
                 'vscode.diff',

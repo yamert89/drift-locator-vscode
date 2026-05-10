@@ -278,5 +278,12 @@ describe('runAddConnectionWizard', () => {
     expect(result?.password).toBeUndefined();
     expect(showInputBox).toHaveBeenCalledTimes(1);
     expect(showOpenDialog).toHaveBeenCalledTimes(1);
+    expect(showOpenDialog).toHaveBeenCalledWith(
+      expect.objectContaining({
+        filters: {
+          'SQLite Database Files': ['db'],
+        },
+      })
+    );
   });
 });

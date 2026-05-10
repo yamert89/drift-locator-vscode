@@ -212,6 +212,9 @@ async function pickSqliteFile(currentFilePath: string): Promise<string | undefin
     canSelectMany: false,
     canSelectFiles: true,
     canSelectFolders: false,
+    filters: {
+      'SQLite Database Files': ['db'],
+    },
     defaultUri,
   });
 

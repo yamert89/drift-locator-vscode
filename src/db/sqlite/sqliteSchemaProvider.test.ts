@@ -4,7 +4,7 @@ import * as path from 'path';
 import sqlite3 from 'sqlite3';
 import { open } from 'sqlite';
 import { compareSchemas } from '../../core/schemaComparator';
-import { DbConnection } from '../../core/types';
+import { DatabaseType, DbConnection } from '../../core/types';
 import { SqliteConnectionTester } from './sqliteConnectionTester';
 import { SqliteSchemaProvider } from './sqliteSchemaProvider';
 
@@ -43,7 +43,7 @@ function sqliteConnection(filePath: string): DbConnection {
     filePath,
     savePassword: false,
     isValid: true,
-    dbType: 'sqlite',
+    dbType: DatabaseType.SQLite,
   };
 }
 

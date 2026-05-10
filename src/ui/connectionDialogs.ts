@@ -13,9 +13,9 @@ interface ConnectionFormValues {
 }
 
 const DATABASE_TYPE_ITEMS: Array<{ label: string; dbType: DatabaseType }> = [
-  { label: 'PostgreSQL', dbType: 'postgresql' },
-  { label: 'MySQL', dbType: 'mysql' },
-  { label: 'SQLite', dbType: 'sqlite' },
+  { label: 'PostgreSQL', dbType: DatabaseType.PostgreSQL },
+  { label: 'MySQL', dbType: DatabaseType.MySQL },
+  { label: 'SQLite', dbType: DatabaseType.SQLite },
 ];
 
 function formatSchemaValue(schema: string | null | undefined): string {
@@ -32,7 +32,7 @@ function resolveSchemaValue(
   database: string,
   schema: string | null
 ): string | null {
-  return dbType === 'mysql' ? database : schema;
+  return dbType === DatabaseType.MySQL ? database : schema;
 }
 
 function labelForDatabaseType(dbType: DatabaseType): string {
@@ -118,7 +118,7 @@ async function collectConnectionDetails(
   values: ConnectionFormValues,
   dbType: DatabaseType
 ): Promise<ConnectionFormValues | undefined> {
-  if (dbType === 'sqlite') {
+  if (dbType === DatabaseType.SQLite) {
     const selectedFile = await pickSqliteFile(values.filePath);
     if (selectedFile === undefined) {
       return undefined;
@@ -171,7 +171,7 @@ async function collectConnectionDetails(
   }
 
   let schema: string | null;
-  if (dbType === 'mysql') {
+  if (dbType === DatabaseType.MySQL) {
     schema = database.trim();
   } else {
     const schemaInput = await vscode.window.showInputBox({
@@ -261,7 +261,7 @@ export async function runAddConnectionWizard(
     return undefined;
   }
 
-  if (dbType === 'sqlite') {
+  if (dbType === DatabaseType.SQLite) {
     return {
       id: name.trim(),
       name: name.trim(),
@@ -337,7 +337,7 @@ export async function runEditConnectionWizard(
     return undefined;
   }
 
-  if (dbType === 'sqlite') {
+  if (dbType === DatabaseType.SQLite) {
     return {
       id: name.trim(),
       name: name.trim(),
@@ -379,7 +379,7 @@ export async function runEditConnectionWizard(
 async function promptConnectionPassword(
   connection: DbConnection
 ): Promise<{ password?: string; cancelled: boolean }> {
-  if (connection.dbType === 'sqlite') {
+  if (connection.dbType === DatabaseType.SQLite) {
     return { cancelled: false };
   }
 

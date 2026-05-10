@@ -1,4 +1,4 @@
-import { Defaults } from '../core/types';
+import { DatabaseType, Defaults } from '../core/types';
 import { getProvider, registerProvider, supportedDbTypes } from './providerRegistry';
 
 describe('providerRegistry', () => {
@@ -28,25 +28,27 @@ describe('providerRegistry', () => {
       filePath: '',
     };
 
-    registerProvider('postgresql', {
+    registerProvider(DatabaseType.PostgreSQL, {
       meta: { getDefaults: () => pgDefaults },
       schemaProvider: { fetchSchema: jest.fn() },
       connectionTester: { testConnection: jest.fn() },
     });
-    registerProvider('mysql', {
+    registerProvider(DatabaseType.MySQL, {
       meta: { getDefaults: () => mysqlDefaults },
       schemaProvider: { fetchSchema: jest.fn() },
       connectionTester: { testConnection: jest.fn() },
     });
-    registerProvider('sqlite', {
+    registerProvider(DatabaseType.SQLite, {
       meta: { getDefaults: () => sqliteDefaults },
       schemaProvider: { fetchSchema: jest.fn() },
       connectionTester: { testConnection: jest.fn() },
     });
 
-    expect(getProvider('postgresql')?.meta.getDefaults()).toEqual(pgDefaults);
-    expect(getProvider('mysql')?.meta.getDefaults()).toEqual(mysqlDefaults);
-    expect(getProvider('sqlite')?.meta.getDefaults()).toEqual(sqliteDefaults);
-    expect(supportedDbTypes()).toEqual(expect.arrayContaining(['postgresql', 'mysql', 'sqlite']));
+    expect(getProvider(DatabaseType.PostgreSQL)?.meta.getDefaults()).toEqual(pgDefaults);
+    expect(getProvider(DatabaseType.MySQL)?.meta.getDefaults()).toEqual(mysqlDefaults);
+    expect(getProvider(DatabaseType.SQLite)?.meta.getDefaults()).toEqual(sqliteDefaults);
+    expect(supportedDbTypes()).toEqual(
+      expect.arrayContaining([DatabaseType.PostgreSQL, DatabaseType.MySQL, DatabaseType.SQLite])
+    );
   });
 });

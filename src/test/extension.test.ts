@@ -122,7 +122,7 @@ suite('Drift Locator UI Integration', function () {
 
     await addConnectionViaUi({
       name: sourceName,
-      dbType: 'postgresql',
+      dbType: DatabaseType.PostgreSQL,
       host: postgresContainer.getHost(),
       port: postgresContainer.getMappedPort(5432),
       database: 'appdb',
@@ -133,7 +133,7 @@ suite('Drift Locator UI Integration', function () {
 
     await addConnectionViaUi({
       name: targetName,
-      dbType: 'postgresql',
+      dbType: DatabaseType.PostgreSQL,
       host: postgresContainer.getHost(),
       port: postgresContainer.getMappedPort(5432),
       database: 'appdb',
@@ -160,7 +160,7 @@ suite('Drift Locator UI Integration', function () {
     assert.ok(sourceText.includes('Schema: source_schema'));
     assert.ok(targetText.includes('Schema: target_schema'));
     assert.notStrictEqual(sourceText, targetText);
-    markTestCompleted('postgresql');
+    markTestCompleted(DatabaseType.PostgreSQL);
   });
 
   test('creates two MySQL connections and compares them', async () => {
@@ -170,7 +170,7 @@ suite('Drift Locator UI Integration', function () {
 
     await addConnectionViaUi({
       name: sourceName,
-      dbType: 'mysql',
+      dbType: DatabaseType.MySQL,
       host: mysqlContainer.getHost(),
       port: mysqlContainer.getMappedPort(3306),
       database: 'appdb_a',
@@ -181,7 +181,7 @@ suite('Drift Locator UI Integration', function () {
 
     await addConnectionViaUi({
       name: targetName,
-      dbType: 'mysql',
+      dbType: DatabaseType.MySQL,
       host: mysqlContainer.getHost(),
       port: mysqlContainer.getMappedPort(3306),
       database: 'appdb_b',
@@ -208,7 +208,7 @@ suite('Drift Locator UI Integration', function () {
     assert.ok(sourceText.includes('Schema: appdb_a'));
     assert.ok(targetText.includes('Schema: appdb_b'));
     assert.notStrictEqual(sourceText, targetText);
-    markTestCompleted('mysql');
+    markTestCompleted(DatabaseType.MySQL);
   });
 
   async function addConnectionViaUi(connection: {
@@ -228,7 +228,7 @@ suite('Drift Locator UI Integration', function () {
       `${connection.port}`,
       connection.database,
     ];
-    if (connection.dbType === 'postgresql') {
+    if (connection.dbType === DatabaseType.PostgreSQL) {
       inputValues.push(connection.schema ?? 'public');
     }
     inputValues.push(connection.username, connection.password);
@@ -237,7 +237,7 @@ suite('Drift Locator UI Integration', function () {
       inputValues,
       [
         {
-          label: connection.dbType === 'postgresql' ? 'PostgreSQL' : 'MySQL',
+          label: connection.dbType === DatabaseType.PostgreSQL ? 'PostgreSQL' : 'MySQL',
           dbType: connection.dbType,
         },
         'Yes',

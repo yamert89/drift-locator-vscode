@@ -13,21 +13,22 @@ import { MysqlMeta } from './db/mysql/mysqlMeta';
 import { SqliteSchemaProvider } from './db/sqlite/sqliteSchemaProvider';
 import { SqliteConnectionTester } from './db/sqlite/sqliteConnectionTester';
 import { SqliteMeta } from './db/sqlite/sqliteMeta';
+import { DatabaseType } from './core/types';
 import { logError } from './services/logger';
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
   try {
-    registerProvider('postgresql', {
+    registerProvider(DatabaseType.PostgreSQL, {
       schemaProvider: new PgSchemaProvider(),
       connectionTester: new PgConnectionTester(),
       meta: new PgMeta(),
     });
-    registerProvider('mysql', {
+    registerProvider(DatabaseType.MySQL, {
       schemaProvider: new MysqlSchemaProvider(),
       connectionTester: new MysqlConnectionTester(),
       meta: new MysqlMeta(),
     });
-    registerProvider('sqlite', {
+    registerProvider(DatabaseType.SQLite, {
       schemaProvider: new SqliteSchemaProvider(),
       connectionTester: new SqliteConnectionTester(),
       meta: new SqliteMeta(),

@@ -5,9 +5,13 @@ export interface DatabaseObject {
   readonly objectName?: string;
 }
 
-export const DATABASE_TYPES = ['postgresql', 'mysql', 'sqlite'] as const;
+export enum DatabaseType {
+  PostgreSQL = 'postgresql',
+  MySQL = 'mysql',
+  SQLite = 'sqlite',
+}
 
-export type DatabaseType = (typeof DATABASE_TYPES)[number];
+export const DATABASE_TYPES = Object.values(DatabaseType);
 
 export class DatabaseSchema {
   constructor(public readonly objects: DatabaseObject[]) {}

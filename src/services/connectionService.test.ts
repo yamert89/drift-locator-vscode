@@ -14,6 +14,7 @@ jest.mock(
   { virtual: true }
 );
 
+import { DatabaseType } from '../core/types';
 import { normalizeStoredConnection } from './connectionService';
 
 describe('normalizeStoredConnection', () => {
@@ -32,7 +33,7 @@ describe('normalizeStoredConnection', () => {
     });
 
     expect(connection).toBeDefined();
-    expect(connection?.dbType).toBe('postgresql');
+    expect(connection?.dbType).toBe(DatabaseType.PostgreSQL);
     expect(connection?.schema).toBe('public');
   });
 
@@ -48,7 +49,7 @@ describe('normalizeStoredConnection', () => {
       filePath: '',
       savePassword: false,
       isValid: true,
-      dbType: 'mysql',
+      dbType: DatabaseType.MySQL,
     });
 
     expect(connection).toEqual({
@@ -62,7 +63,7 @@ describe('normalizeStoredConnection', () => {
       filePath: '',
       savePassword: false,
       isValid: true,
-      dbType: 'mysql',
+      dbType: DatabaseType.MySQL,
     });
   });
 
@@ -73,7 +74,7 @@ describe('normalizeStoredConnection', () => {
       filePath: '/tmp/local.db',
       savePassword: false,
       isValid: true,
-      dbType: 'sqlite',
+      dbType: DatabaseType.SQLite,
     });
 
     expect(connection).toEqual({
@@ -88,7 +89,7 @@ describe('normalizeStoredConnection', () => {
       password: undefined,
       savePassword: false,
       isValid: true,
-      dbType: 'sqlite',
+      dbType: DatabaseType.SQLite,
     });
   });
 

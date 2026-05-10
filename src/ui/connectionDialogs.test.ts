@@ -14,7 +14,7 @@ jest.mock(
 );
 
 import * as vscode from 'vscode';
-import { DbConnection, Defaults } from '../core/types';
+import { DatabaseType, DbConnection, Defaults } from '../core/types';
 import {
   applyTypeDefaults,
   getCrossDatabaseComparisonMessage,
@@ -134,7 +134,7 @@ describe('getCrossDatabaseComparisonMessage', () => {
     filePath: '',
     savePassword: false,
     isValid: true,
-    dbType: 'postgresql',
+    dbType: DatabaseType.PostgreSQL,
   };
 
   const mysql: DbConnection = {
@@ -148,7 +148,7 @@ describe('getCrossDatabaseComparisonMessage', () => {
     filePath: '',
     savePassword: false,
     isValid: true,
-    dbType: 'mysql',
+    dbType: DatabaseType.MySQL,
   };
 
   const sqlite: DbConnection = {
@@ -162,7 +162,7 @@ describe('getCrossDatabaseComparisonMessage', () => {
     filePath: '/tmp/local.db',
     savePassword: false,
     isValid: true,
-    dbType: 'sqlite',
+    dbType: DatabaseType.SQLite,
   };
 
   it('rejects mixed database engines', () => {
@@ -193,8 +193,8 @@ describe('runAddConnectionWizard', () => {
     typeof vscode.window.showOpenDialog
   >;
 
-  const defaultsByType: Record<'postgresql' | 'mysql' | 'sqlite', Defaults> = {
-    postgresql: {
+  const defaultsByType: Record<DatabaseType, Defaults> = {
+    [DatabaseType.PostgreSQL]: {
       host: 'localhost',
       port: 5432,
       database: 'postgres',
@@ -202,7 +202,7 @@ describe('runAddConnectionWizard', () => {
       username: 'postgres',
       filePath: '',
     },
-    mysql: {
+    [DatabaseType.MySQL]: {
       host: 'localhost',
       port: 3306,
       database: 'mysql',
@@ -210,7 +210,7 @@ describe('runAddConnectionWizard', () => {
       username: 'root',
       filePath: '',
     },
-    sqlite: {
+    [DatabaseType.SQLite]: {
       host: '',
       port: 0,
       database: '',
@@ -235,10 +235,10 @@ describe('runAddConnectionWizard', () => {
       .mockResolvedValueOnce('root')
       .mockResolvedValueOnce('secret');
     showQuickPick
-      .mockResolvedValueOnce({ label: 'MySQL', dbType: 'mysql' } as any)
+      .mockResolvedValueOnce({ label: 'MySQL', dbType: DatabaseType.MySQL } as any)
       .mockResolvedValueOnce('Yes' as any);
 
-    const result = await runAddConnectionWizard(defaultsByType, 'postgresql');
+    const result = await runAddConnectionWizard(defaultsByType, DatabaseType.PostgreSQL);
 
     expect(result).toMatchObject({
       id: 'MySQL Local',
@@ -250,7 +250,7 @@ describe('runAddConnectionWizard', () => {
       username: 'root',
       password: 'secret',
       savePassword: true,
-      dbType: 'mysql',
+      dbType: DatabaseType.MySQL,
     });
     expect(showInputBox).toHaveBeenCalledTimes(6);
     expect(showInputBox.mock.calls.some(([options]) => options?.prompt === 'Schema')).toBe(false);
@@ -258,10 +258,10 @@ describe('runAddConnectionWizard', () => {
 
   it('uses a file picker for sqlite connections and skips password prompts', async () => {
     showInputBox.mockResolvedValueOnce('SQLite Local');
-    showQuickPick.mockResolvedValueOnce({ label: 'SQLite', dbType: 'sqlite' } as any);
+    showQuickPick.mockResolvedValueOnce({ label: 'SQLite', dbType: DatabaseType.SQLite } as any);
     showOpenDialog.mockResolvedValueOnce([{ fsPath: '/tmp/app.db' } as any]);
 
-    const result = await runAddConnectionWizard(defaultsByType, 'postgresql');
+    const result = await runAddConnectionWizard(defaultsByType, DatabaseType.PostgreSQL);
 
     expect(result).toMatchObject({
       id: 'SQLite Local',
@@ -273,7 +273,7 @@ describe('runAddConnectionWizard', () => {
       username: '',
       filePath: '/tmp/app.db',
       savePassword: false,
-      dbType: 'sqlite',
+      dbType: DatabaseType.SQLite,
     });
     expect(result?.password).toBeUndefined();
     expect(showInputBox).toHaveBeenCalledTimes(1);

@@ -15,7 +15,7 @@ import { exportSchemaToFile } from '../core/diffExporter';
 import { logError, sanitizeConnection, showLogs } from '../services/logger';
 
 function getConnectionScope(connection: { dbType: DatabaseType; schema: string | null; filePath: string }): string | undefined {
-  if (connection.dbType === 'sqlite') {
+  if (connection.dbType === DatabaseType.SQLite) {
     return connection.filePath || undefined;
   }
 
@@ -46,7 +46,8 @@ export function registerCommands(
     vscode.commands.registerCommand('driftLocator.addConnection', async () => {
       const existing = connectionService.getAll().map((c) => c.name);
       const defaultsByType = getDefaultsByType();
-      const initialDbType = connectionService.getLastConnection()?.dbType ?? 'postgresql';
+      const initialDbType =
+        connectionService.getLastConnection()?.dbType ?? DatabaseType.PostgreSQL;
       const conn = await runAddConnectionWizard(
         defaultsByType,
         initialDbType,

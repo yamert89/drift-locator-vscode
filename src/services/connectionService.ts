@@ -16,7 +16,7 @@ function isDatabaseType(value: string | undefined): value is DatabaseType {
 }
 
 export function normalizeStoredConnection(connection: StoredConnection): DbConnection | undefined {
-  const dbType = connection.dbType ?? 'postgresql';
+  const dbType = connection.dbType ?? DatabaseType.PostgreSQL;
   if (!isDatabaseType(dbType)) {
     return undefined;
   }
@@ -191,7 +191,7 @@ export class ConnectionService {
   }
 
   private async savePasswordAsync(connection: DbConnection): Promise<void> {
-    if (connection.dbType !== 'sqlite' && connection.savePassword) {
+    if (connection.dbType !== DatabaseType.SQLite && connection.savePassword) {
       await this.secretService.savePassword(connection.id, connection.password);
     } else {
       await this.secretService.removePassword(connection.id);
@@ -210,7 +210,7 @@ export class ConnectionService {
           this.showUnknownTypeWarning();
           continue;
         }
-        if (conn.dbType !== 'sqlite' && conn.savePassword) {
+        if (conn.dbType !== DatabaseType.SQLite && conn.savePassword) {
           try {
             const pwd = await this.secretService.getPassword(conn.id);
             this.connections.set(conn.id, { ...conn, password: pwd });
@@ -236,7 +236,7 @@ export class ConnectionService {
         this.showUnknownTypeWarning();
         return;
       }
-      if (conn.dbType !== 'sqlite' && conn.savePassword) {
+      if (conn.dbType !== DatabaseType.SQLite && conn.savePassword) {
         try {
           const pwd = await this.secretService.getPassword(conn.id);
           this.lastConnection = { ...conn, password: pwd };

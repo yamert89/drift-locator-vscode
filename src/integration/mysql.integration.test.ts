@@ -1,6 +1,6 @@
 import { GenericContainer, StartedTestContainer, Wait } from 'testcontainers';
 import mysql from 'mysql2/promise';
-import { DbConnection } from '../core/types';
+import { DatabaseType, DbConnection } from '../core/types';
 import { MysqlConnectionTester } from '../db/mysql/mysqlConnectionTester';
 import { MysqlSchemaProvider } from '../db/mysql/mysqlSchemaProvider';
 
@@ -58,7 +58,7 @@ describe('MySQL integration', () => {
         password: 'root',
         savePassword: false,
         isValid: true,
-        dbType: 'mysql',
+        dbType: DatabaseType.MySQL,
       };
 
       setupClient = await connectWithRetry({

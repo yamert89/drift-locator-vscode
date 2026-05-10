@@ -1,14 +1,16 @@
 import * as vscode from 'vscode';
-import { DbConnection } from '../core/types';
+import { DatabaseType, DbConnection } from '../core/types';
 import { ConnectionService } from '../services/connectionService';
 
 function getConnectionTooltip(connection: DbConnection): string {
-  if (connection.dbType === 'sqlite') {
+  if (connection.dbType === DatabaseType.SQLite) {
     return `${connection.name} [${connection.dbType}] (${connection.filePath})`;
   }
 
   const schemaPart =
-    connection.dbType !== 'mysql' && connection.schema ? ` schema=${connection.schema}` : '';
+    connection.dbType !== DatabaseType.MySQL && connection.schema
+      ? ` schema=${connection.schema}`
+      : '';
   return `${connection.name} [${connection.dbType}] (${connection.host}:${connection.port}/${connection.database})${schemaPart}`;
 }
 

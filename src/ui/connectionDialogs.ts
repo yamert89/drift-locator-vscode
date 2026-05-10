@@ -9,11 +9,13 @@ interface ConnectionFormValues {
   database: string;
   schema: string | null;
   username: string;
+  filePath: string;
 }
 
 const DATABASE_TYPE_ITEMS: Array<{ label: string; dbType: DatabaseType }> = [
   { label: 'PostgreSQL', dbType: 'postgresql' },
   { label: 'MySQL', dbType: 'mysql' },
+  { label: 'SQLite', dbType: 'sqlite' },
 ];
 
 function formatSchemaValue(schema: string | null | undefined): string {
@@ -44,6 +46,7 @@ function connectionToFormValues(connection: DbConnection): ConnectionFormValues 
     database: connection.database,
     schema: connection.schema,
     username: connection.username,
+    filePath: connection.filePath,
   };
 }
 
@@ -54,6 +57,7 @@ function defaultsToFormValues(defaults: Defaults): ConnectionFormValues {
     database: defaults.database,
     schema: defaults.schema,
     username: defaults.username,
+    filePath: defaults.filePath,
   };
 }
 
@@ -83,6 +87,10 @@ export function applyTypeDefaults(
       !current.username.trim() || current.username === previousDefaults.username
         ? nextDefaults.username
         : current.username,
+    filePath:
+      !current.filePath.trim() || current.filePath === previousDefaults.filePath
+        ? nextDefaults.filePath
+        : current.filePath,
   };
 }
 
@@ -110,6 +118,22 @@ async function collectConnectionDetails(
   values: ConnectionFormValues,
   dbType: DatabaseType
 ): Promise<ConnectionFormValues | undefined> {
+  if (dbType === 'sqlite') {
+    const selectedFile = await pickSqliteFile(values.filePath);
+    if (selectedFile === undefined) {
+      return undefined;
+    }
+
+    return {
+      host: '',
+      port: 0,
+      database: '',
+      schema: null,
+      username: '',
+      filePath: selectedFile,
+    };
+  }
+
   const host = await vscode.window.showInputBox({
     prompt: 'Host',
     value: values.host,
@@ -176,7 +200,22 @@ async function collectConnectionDetails(
     database: database.trim(),
     schema: resolveSchemaValue(dbType, database.trim(), schema),
     username: username.trim(),
+    filePath: '',
   };
+}
+
+async function pickSqliteFile(currentFilePath: string): Promise<string | undefined> {
+  const defaultUri = currentFilePath.trim() ? vscode.Uri.file(currentFilePath.trim()) : undefined;
+  const selected = await vscode.window.showOpenDialog({
+    title: 'Select SQLite Database',
+    openLabel: 'Select',
+    canSelectMany: false,
+    canSelectFiles: true,
+    canSelectFolders: false,
+    defaultUri,
+  });
+
+  return selected?.[0]?.fsPath;
 }
 
 export async function runAddConnectionWizard(
@@ -217,6 +256,17 @@ export async function runAddConnectionWizard(
   const details = await collectConnectionDetails(initialValues, dbType);
   if (!details) {
     return undefined;
+  }
+
+  if (dbType === 'sqlite') {
+    return {
+      id: name.trim(),
+      name: name.trim(),
+      ...details,
+      savePassword: false,
+      isValid: true,
+      dbType,
+    };
   }
 
   const password = await vscode.window.showInputBox({
@@ -284,6 +334,17 @@ export async function runEditConnectionWizard(
     return undefined;
   }
 
+  if (dbType === 'sqlite') {
+    return {
+      id: name.trim(),
+      name: name.trim(),
+      ...details,
+      savePassword: false,
+      isValid: connection.isValid,
+      dbType,
+    };
+  }
+
   const password = await vscode.window.showInputBox({
     prompt: 'Password',
     value: connection.password ?? '',
@@ -315,6 +376,10 @@ export async function runEditConnectionWizard(
 async function promptConnectionPassword(
   connection: DbConnection
 ): Promise<{ password?: string; cancelled: boolean }> {
+  if (connection.dbType === 'sqlite') {
+    return { cancelled: false };
+  }
+
   let password: string | undefined = connection.savePassword ? connection.password : undefined;
 
   if (connection.savePassword && password === undefined) {

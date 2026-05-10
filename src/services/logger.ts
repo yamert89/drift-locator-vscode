@@ -67,6 +67,7 @@ export function sanitizeConnection(connection: DbConnection): Record<string, unk
     database: connection.database,
     schema: connection.schema,
     username: connection.username,
+    filePath: connection.filePath,
     savePassword: connection.savePassword,
     isValid: connection.isValid,
     dbType: connection.dbType,

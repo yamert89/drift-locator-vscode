@@ -6,7 +6,7 @@ import { SecretService } from './secretService';
 import { getProvider } from '../providers/providerRegistry';
 import { logError, sanitizeConnection } from './logger';
 
-interface StoredConnection extends Omit<DbConnection, 'dbType' | 'schema'> {
+interface StoredConnection extends Partial<Omit<DbConnection, 'dbType'>> {
   dbType?: string;
   schema?: string | null;
 }
@@ -22,8 +22,17 @@ export function normalizeStoredConnection(connection: StoredConnection): DbConne
   }
 
   return {
-    ...connection,
+    id: connection.id ?? '',
+    name: connection.name ?? '',
+    host: connection.host ?? '',
+    port: connection.port ?? 0,
+    database: connection.database ?? '',
     schema: connection.schema ?? null,
+    username: connection.username ?? '',
+    filePath: connection.filePath ?? '',
+    password: connection.password,
+    savePassword: connection.savePassword ?? false,
+    isValid: connection.isValid ?? false,
     dbType,
   };
 }
@@ -182,7 +191,7 @@ export class ConnectionService {
   }
 
   private async savePasswordAsync(connection: DbConnection): Promise<void> {
-    if (connection.savePassword) {
+    if (connection.dbType !== 'sqlite' && connection.savePassword) {
       await this.secretService.savePassword(connection.id, connection.password);
     } else {
       await this.secretService.removePassword(connection.id);
@@ -201,7 +210,7 @@ export class ConnectionService {
           this.showUnknownTypeWarning();
           continue;
         }
-        if (conn.savePassword) {
+        if (conn.dbType !== 'sqlite' && conn.savePassword) {
           try {
             const pwd = await this.secretService.getPassword(conn.id);
             this.connections.set(conn.id, { ...conn, password: pwd });
@@ -227,7 +236,7 @@ export class ConnectionService {
         this.showUnknownTypeWarning();
         return;
       }
-      if (conn.savePassword) {
+      if (conn.dbType !== 'sqlite' && conn.savePassword) {
         try {
           const pwd = await this.secretService.getPassword(conn.id);
           this.lastConnection = { ...conn, password: pwd };

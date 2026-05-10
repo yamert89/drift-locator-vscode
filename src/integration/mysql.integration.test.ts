@@ -54,6 +54,7 @@ describe('MySQL integration', () => {
         database: 'appdb',
         schema: 'appdb',
         username: 'root',
+        filePath: '',
         password: 'root',
         savePassword: false,
         isValid: true,

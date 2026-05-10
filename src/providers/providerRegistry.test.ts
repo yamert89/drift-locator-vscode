@@ -9,6 +9,7 @@ describe('providerRegistry', () => {
       database: 'postgres',
       schema: 'public',
       username: 'postgres',
+      filePath: '',
     };
     const mysqlDefaults: Defaults = {
       host: 'localhost',
@@ -16,6 +17,15 @@ describe('providerRegistry', () => {
       database: 'mysql',
       schema: null,
       username: 'root',
+      filePath: '',
+    };
+    const sqliteDefaults: Defaults = {
+      host: '',
+      port: 0,
+      database: '',
+      schema: null,
+      username: '',
+      filePath: '',
     };
 
     registerProvider('postgresql', {
@@ -28,9 +38,15 @@ describe('providerRegistry', () => {
       schemaProvider: { fetchSchema: jest.fn() },
       connectionTester: { testConnection: jest.fn() },
     });
+    registerProvider('sqlite', {
+      meta: { getDefaults: () => sqliteDefaults },
+      schemaProvider: { fetchSchema: jest.fn() },
+      connectionTester: { testConnection: jest.fn() },
+    });
 
     expect(getProvider('postgresql')?.meta.getDefaults()).toEqual(pgDefaults);
     expect(getProvider('mysql')?.meta.getDefaults()).toEqual(mysqlDefaults);
-    expect(supportedDbTypes()).toEqual(expect.arrayContaining(['postgresql', 'mysql']));
+    expect(getProvider('sqlite')?.meta.getDefaults()).toEqual(sqliteDefaults);
+    expect(supportedDbTypes()).toEqual(expect.arrayContaining(['postgresql', 'mysql', 'sqlite']));
   });
 });

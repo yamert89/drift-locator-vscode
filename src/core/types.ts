@@ -5,7 +5,7 @@ export interface DatabaseObject {
   readonly objectName?: string;
 }
 
-export const DATABASE_TYPES = ['postgresql', 'mysql'] as const;
+export const DATABASE_TYPES = ['postgresql', 'mysql', 'sqlite'] as const;
 
 export type DatabaseType = (typeof DATABASE_TYPES)[number];
 
@@ -29,6 +29,7 @@ export interface DbConnection {
   database: string;
   schema: string | null;
   username: string;
+  filePath: string;
   password?: string;
   savePassword: boolean;
   isValid: boolean;
@@ -41,4 +42,5 @@ export interface Defaults {
   database: string;
   schema: string | null;
   username: string;
+  filePath: string;
 }

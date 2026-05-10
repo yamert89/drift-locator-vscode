@@ -14,6 +14,14 @@ import { compareSchemas } from '../core/schemaComparator';
 import { exportSchemaToFile } from '../core/diffExporter';
 import { logError, sanitizeConnection, showLogs } from '../services/logger';
 
+function getConnectionScope(connection: { dbType: DatabaseType; schema: string | null; filePath: string }): string | undefined {
+  if (connection.dbType === 'sqlite') {
+    return connection.filePath || undefined;
+  }
+
+  return connection.schema ?? undefined;
+}
+
 function getDefaultsByType(): Record<DatabaseType, Defaults> {
   const defaults = {} as Record<DatabaseType, Defaults>;
 
@@ -171,8 +179,8 @@ export function registerCommands(
               const sourceFile = path.join(reportDir, `${finalSource.name}.txt`);
               const targetFile = path.join(reportDir, `${finalTarget.name}.txt`);
 
-              await exportSchemaToFile(sourceSchema, sourceFile, finalSource.schema ?? undefined);
-              await exportSchemaToFile(targetSchema, targetFile, finalTarget.schema ?? undefined);
+              await exportSchemaToFile(sourceSchema, sourceFile, getConnectionScope(finalSource));
+              await exportSchemaToFile(targetSchema, targetFile, getConnectionScope(finalTarget));
 
               await vscode.commands.executeCommand(
                 'vscode.diff',

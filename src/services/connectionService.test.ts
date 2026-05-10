@@ -26,6 +26,7 @@ describe('normalizeStoredConnection', () => {
       database: 'postgres',
       schema: 'public',
       username: 'postgres',
+      filePath: '',
       savePassword: false,
       isValid: true,
     });
@@ -44,6 +45,7 @@ describe('normalizeStoredConnection', () => {
       database: 'mysql',
       schema: null,
       username: 'root',
+      filePath: '',
       savePassword: false,
       isValid: true,
       dbType: 'mysql',
@@ -57,9 +59,36 @@ describe('normalizeStoredConnection', () => {
       database: 'mysql',
       schema: null,
       username: 'root',
+      filePath: '',
       savePassword: false,
       isValid: true,
       dbType: 'mysql',
+    });
+  });
+
+  it('normalizes sqlite connections with file paths', () => {
+    const connection = normalizeStoredConnection({
+      id: 'sqlite-local',
+      name: 'sqlite-local',
+      filePath: '/tmp/local.db',
+      savePassword: false,
+      isValid: true,
+      dbType: 'sqlite',
+    });
+
+    expect(connection).toEqual({
+      id: 'sqlite-local',
+      name: 'sqlite-local',
+      host: '',
+      port: 0,
+      database: '',
+      schema: null,
+      username: '',
+      filePath: '/tmp/local.db',
+      password: undefined,
+      savePassword: false,
+      isValid: true,
+      dbType: 'sqlite',
     });
   });
 
@@ -74,7 +103,8 @@ describe('normalizeStoredConnection', () => {
       username: 'user',
       savePassword: false,
       isValid: false,
-      dbType: 'sqlite',
+      filePath: '',
+      dbType: 'oracle',
     });
 
     expect(connection).toBeUndefined();

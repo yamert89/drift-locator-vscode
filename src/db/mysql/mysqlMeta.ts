@@ -9,6 +9,7 @@ export class MysqlMeta implements DatabaseMeta {
       database: 'mysql',
       schema: null,
       username: 'root',
+      filePath: '',
     };
   }
 }

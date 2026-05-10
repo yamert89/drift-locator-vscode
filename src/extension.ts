@@ -10,6 +10,9 @@ import { PgMeta } from './db/postgresql/pgMeta';
 import { MysqlSchemaProvider } from './db/mysql/mysqlSchemaProvider';
 import { MysqlConnectionTester } from './db/mysql/mysqlConnectionTester';
 import { MysqlMeta } from './db/mysql/mysqlMeta';
+import { SqliteSchemaProvider } from './db/sqlite/sqliteSchemaProvider';
+import { SqliteConnectionTester } from './db/sqlite/sqliteConnectionTester';
+import { SqliteMeta } from './db/sqlite/sqliteMeta';
 import { logError } from './services/logger';
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
@@ -23,6 +26,11 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       schemaProvider: new MysqlSchemaProvider(),
       connectionTester: new MysqlConnectionTester(),
       meta: new MysqlMeta(),
+    });
+    registerProvider('sqlite', {
+      schemaProvider: new SqliteSchemaProvider(),
+      connectionTester: new SqliteConnectionTester(),
+      meta: new SqliteMeta(),
     });
 
     const secretService = new SecretService(context.secrets);

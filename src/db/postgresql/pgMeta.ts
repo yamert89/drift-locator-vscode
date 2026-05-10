@@ -9,6 +9,7 @@ export class PgMeta implements DatabaseMeta {
       database: 'postgres',
       schema: 'public',
       username: 'postgres',
+      filePath: '',
     };
   }
 }

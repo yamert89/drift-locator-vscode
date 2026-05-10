@@ -220,6 +220,7 @@ suite('Drift Locator UI Integration', function () {
     schema: string | null;
     username: string;
     password: string;
+    filePath?: string;
   }): Promise<void> {
     const inputValues = [
       connection.name,

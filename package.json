@@ -3,7 +3,7 @@
   "displayName": "Drift Locator",
   "description": "Database schema comparison across different instances",
   "publisher": "yamert89",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "icon": "resources/icons/logo.png",
   "repository": {
     "type": "git",

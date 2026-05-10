@@ -68,4 +68,6 @@ npm test
 
 MIT
 
+***
+
 > Also [available](https://plugins.jetbrains.com/plugin/31138-drift-locator?noRedirect=true) for JetBrains IDEs. 

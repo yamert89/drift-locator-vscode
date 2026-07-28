@@ -7,6 +7,7 @@ import { MysqlSchemaProvider } from '../db/mysql/mysqlSchemaProvider';
 jest.setTimeout(180000);
 
 describe('MySQL integration', () => {
+  const mysqlVersion = process.env.MYSQL_VERSION || '8.0';
   let container: StartedTestContainer;
   let setupClient: mysql.Connection;
   let connection: DbConnection;
@@ -37,7 +38,7 @@ describe('MySQL integration', () => {
 
   beforeAll(async () => {
     try {
-      container = await new GenericContainer('mysql:8.0')
+      container = await new GenericContainer(`mysql:${mysqlVersion}`)
         .withEnvironment({
           MYSQL_ROOT_PASSWORD: 'root',
           MYSQL_DATABASE: 'appdb',

@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.1]
+
+### Fixed
+
+- PostgreSQL connection validation now rejects schemas that do not exist.
+- PostgreSQL procedure identity arguments are normalized for stable comparisons.
+
 ## [1.2.0]
 
 ### Added

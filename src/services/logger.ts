@@ -37,6 +37,32 @@ function getOutputChannel(): OutputChannelLike {
   return outputChannel;
 }
 
+/**
+ * In test environments, logError/logWarn write to console.error/console.warn
+ * so Jest can surface unexpected errors more prominently.
+ */
+const isTestEnv = typeof process !== 'undefined' && (process.env?.NODE_ENV === 'test' || process.env?.JEST_INTEGRATION === '1');
+
+function getErrorOutputChannel(): OutputChannelLike {
+  if (!isTestEnv) {
+    return getOutputChannel();
+  }
+  return {
+    appendLine: (value: string) => console.error(value),
+    show: () => undefined,
+  };
+}
+
+function getWarnOutputChannel(): OutputChannelLike {
+  if (!isTestEnv) {
+    return getOutputChannel();
+  }
+  return {
+    appendLine: (value: string) => console.warn(value),
+    show: () => undefined,
+  };
+}
+
 function safeJson(value: unknown): string {
   try {
     return JSON.stringify(value);
@@ -77,13 +103,13 @@ export function sanitizeConnection(connection: DbConnection): Record<string, unk
 function appendError(message: string, meta?: unknown): void {
   const timestamp = new Date().toISOString();
   const suffix = meta === undefined ? '' : ` ${safeJson(meta)}`;
-  getOutputChannel().appendLine(`[${timestamp}] [ERROR] ${message}${suffix}`);
+  getErrorOutputChannel().appendLine(`[${timestamp}] [ERROR] ${message}${suffix}`);
 }
 
 function appendWarn(message: string, meta?: unknown): void {
   const timestamp = new Date().toISOString();
   const suffix = meta === undefined ? '' : ` ${safeJson(meta)}`;
-  getOutputChannel().appendLine(`[${timestamp}] [WARN] ${message}${suffix}`);
+  getWarnOutputChannel().appendLine(`[${timestamp}] [WARN] ${message}${suffix}`);
 }
 
 export function logWarn(message: string, error?: unknown, meta?: unknown): void {

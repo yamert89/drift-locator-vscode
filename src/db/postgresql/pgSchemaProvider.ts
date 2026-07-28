@@ -319,7 +319,7 @@ export class PgSchemaProvider implements SchemaProvider {
     const schemaFilter = schemaName ? 'AND n.nspname = $1' : '';
     const query = `
             SELECT n.nspname AS schema, p.proname AS procedure_name,
-                   pg_get_function_arguments(p.oid) AS arguments,
+                   pg_get_function_identity_arguments(p.oid) AS arguments,
                    l.lanname AS language
             FROM pg_proc p
             JOIN pg_namespace n ON p.pronamespace = n.oid
@@ -641,7 +641,7 @@ export class PgSchemaProvider implements SchemaProvider {
             WHERE n.nspname NOT IN ('pg_catalog', 'information_schema') ${schemaFilter}
               AND obj_description(p.oid) IS NOT NULL
         `;
-    const params = schemaName ? [schemaName, schemaName] : [];
+    const params = schemaName ? [schemaName] : [];
     const result = await client.query(query, params);
     for (const row of result.rows) {
       objs.push(

@@ -4,6 +4,17 @@ function pgName(schema: string, pgObjectName: string): string {
   return `${schema}.${pgObjectName}`;
 }
 
+function pgSignature(pgObjectName: string, args: string): string {
+  return `${pgObjectName}(${args})`;
+}
+
+export function normalizePostgresProcedureIdentityArguments(identityArguments: string): string {
+  return identityArguments
+    .split(',')
+    .map((argument) => argument.trim().replace(/^IN\s+/i, ''))
+    .join(', ');
+}
+
 export function createPostgresTable(
   schema: string,
   pgObjectName: string,
@@ -110,13 +121,16 @@ export function createPostgresProcedure(
   args: string,
   language: string
 ): DatabaseObject {
+  const normalizedArgs = normalizePostgresProcedureIdentityArguments(args);
+  const signature = pgSignature(pgObjectName, normalizedArgs);
+
   return {
-    name: pgName(schema, pgObjectName),
+    name: pgName(schema, signature),
     type: 'PROCEDURE',
-    objectName: pgObjectName,
+    objectName: signature,
     schema,
     pgObjectName,
-    arguments: args,
+    arguments: normalizedArgs,
     language,
   } as DatabaseObject;
 }

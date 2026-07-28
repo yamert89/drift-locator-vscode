@@ -17,7 +17,7 @@ export class PgConnectionTester implements ConnectionTester {
     try {
       await client.connect();
       await client.query('SELECT 1');
-      return true;
+      return await this.schemaExists(client, connection.schema);
     } catch (error) {
       logError('PostgreSQL connection test failed', error, {
         connection: sanitizeConnection(connection),
@@ -28,5 +28,17 @@ export class PgConnectionTester implements ConnectionTester {
         /* ignore */
       });
     }
+  }
+
+  private async schemaExists(client: Client, schema: string | null): Promise<boolean> {
+    if (schema === null) {
+      return true;
+    }
+
+    const result = await client.query(
+      'SELECT EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = $1) AS exists',
+      [schema]
+    );
+    return result.rows[0]?.exists === true;
   }
 }

@@ -14,7 +14,11 @@ import { compareSchemas } from '../core/schemaComparator';
 import { exportSchemaToFile } from '../core/diffExporter';
 import { logError, sanitizeConnection, showLogs } from '../services/logger';
 
-function getConnectionScope(connection: { dbType: DatabaseType; schema: string | null; filePath: string }): string | undefined {
+function getConnectionScope(connection: {
+  dbType: DatabaseType;
+  schema: string | null;
+  filePath: string;
+}): string | undefined {
   if (connection.dbType === DatabaseType.SQLite) {
     return connection.filePath || undefined;
   }

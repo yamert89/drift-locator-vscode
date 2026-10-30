@@ -64,6 +64,21 @@ npm test
 # Press F5 to run the extension in a new Extension Host window
 ```
 
+The integration matrix includes the bundled SQLite runtime and SQLite 3.54.1
+(the engine used by sqlite-jdbc 3.54.1.0). Run just the SQLite matrix with:
+
+```bash
+npm run test:integration:sqlite:matrix
+# Run only the new engine:
+SQLITE_VERSIONS=3.54.1 npm run test:integration:sqlite:matrix
+```
+
+The versioned SQLite test downloads the official source archive and builds a
+temporary copy of the npm driver. It requires network access, Python, and the
+native build tools required by node-gyp. The installed driver is left intact.
+`npm run test:integration:sqlite` tests the bundled runtime by default;
+`SQLITE_VERSION=3.54.1` selects the new engine for a single run.
+
 ## License
 
 MIT

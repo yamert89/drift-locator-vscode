@@ -146,7 +146,9 @@ export class SqliteSchemaProvider implements SchemaProvider {
 
   private async fetchIndexes(database: Database, tableName: string): Promise<DatabaseObject[]> {
     const escapedTableName = escapePragmaIdentifier(tableName);
-    const rows = await database.all<SqliteIndexListRow[]>(`PRAGMA index_list('${escapedTableName}')`);
+    const rows = await database.all<SqliteIndexListRow[]>(
+      `PRAGMA index_list('${escapedTableName}')`
+    );
 
     return Promise.all(
       rows.map(async (row) => {
@@ -170,7 +172,9 @@ export class SqliteSchemaProvider implements SchemaProvider {
     indexName: string
   ): Promise<DatabaseObject[]> {
     const escapedIndexName = escapePragmaIdentifier(indexName);
-    const rows = await database.all<SqliteIndexInfoRow[]>(`PRAGMA index_xinfo('${escapedIndexName}')`);
+    const rows = await database.all<SqliteIndexInfoRow[]>(
+      `PRAGMA index_xinfo('${escapedIndexName}')`
+    );
 
     return rows
       .filter((row) => row.key !== 0)

@@ -319,9 +319,11 @@ suite('Drift Locator UI Integration', function () {
   async function compareConnectionsViaUi(connections: DbConnection[]): Promise<unknown[][]> {
     const diffCalls: unknown[][] = [];
     const originalExecuteCommand = vscode.commands.executeCommand.bind(vscode.commands);
-    (vscode.commands as unknown as {
-      executeCommand: typeof vscode.commands.executeCommand;
-    }).executeCommand = (async (...args: unknown[]) => {
+    (
+      vscode.commands as unknown as {
+        executeCommand: typeof vscode.commands.executeCommand;
+      }
+    ).executeCommand = (async (...args: unknown[]) => {
       if (args[0] === 'vscode.diff') {
         diffCalls.push(args);
       }
@@ -337,9 +339,11 @@ suite('Drift Locator UI Integration', function () {
       await waitFor(() => diffCalls.length === 1, 30_000, 'Diff view was not opened');
       return diffCalls;
     } finally {
-      (vscode.commands as unknown as {
-        executeCommand: typeof vscode.commands.executeCommand;
-      }).executeCommand = originalExecuteCommand;
+      (
+        vscode.commands as unknown as {
+          executeCommand: typeof vscode.commands.executeCommand;
+        }
+      ).executeCommand = originalExecuteCommand;
     }
   }
 
@@ -358,30 +362,43 @@ suite('Drift Locator UI Integration', function () {
 
     (vscode.window as unknown as { showInputBox: typeof vscode.window.showInputBox }).showInputBox =
       (async () => inputValues[inputIndex++]) as typeof vscode.window.showInputBox;
-    (vscode.window as unknown as { showQuickPick: typeof vscode.window.showQuickPick }).showQuickPick =
-      (async () => quickPickValues[quickPickIndex++] as never) as typeof vscode.window.showQuickPick;
-    (vscode.window as unknown as {
-      showInformationMessage: typeof vscode.window.showInformationMessage;
-    }).showInformationMessage = (async () => undefined) as typeof vscode.window.showInformationMessage;
-    (vscode.window as unknown as {
-      showErrorMessage: typeof vscode.window.showErrorMessage;
-    }).showErrorMessage = (async (message: string) => {
+    (
+      vscode.window as unknown as { showQuickPick: typeof vscode.window.showQuickPick }
+    ).showQuickPick = (async () =>
+      quickPickValues[quickPickIndex++] as never) as typeof vscode.window.showQuickPick;
+    (
+      vscode.window as unknown as {
+        showInformationMessage: typeof vscode.window.showInformationMessage;
+      }
+    ).showInformationMessage = (async () =>
+      undefined) as typeof vscode.window.showInformationMessage;
+    (
+      vscode.window as unknown as {
+        showErrorMessage: typeof vscode.window.showErrorMessage;
+      }
+    ).showErrorMessage = (async (message: string) => {
       throw new Error(`Unexpected VS Code error message: ${message}`);
     }) as typeof vscode.window.showErrorMessage;
 
     try {
       return await action();
     } finally {
-      (vscode.window as unknown as { showInputBox: typeof vscode.window.showInputBox }).showInputBox =
-        originalShowInputBox;
-      (vscode.window as unknown as { showQuickPick: typeof vscode.window.showQuickPick }).showQuickPick =
-        originalShowQuickPick;
-      (vscode.window as unknown as {
-        showInformationMessage: typeof vscode.window.showInformationMessage;
-      }).showInformationMessage = originalShowInformationMessage;
-      (vscode.window as unknown as {
-        showErrorMessage: typeof vscode.window.showErrorMessage;
-      }).showErrorMessage = originalShowErrorMessage;
+      (
+        vscode.window as unknown as { showInputBox: typeof vscode.window.showInputBox }
+      ).showInputBox = originalShowInputBox;
+      (
+        vscode.window as unknown as { showQuickPick: typeof vscode.window.showQuickPick }
+      ).showQuickPick = originalShowQuickPick;
+      (
+        vscode.window as unknown as {
+          showInformationMessage: typeof vscode.window.showInformationMessage;
+        }
+      ).showInformationMessage = originalShowInformationMessage;
+      (
+        vscode.window as unknown as {
+          showErrorMessage: typeof vscode.window.showErrorMessage;
+        }
+      ).showErrorMessage = originalShowErrorMessage;
     }
   }
 
@@ -413,27 +430,35 @@ suite('Drift Locator UI Integration', function () {
 
   async function waitForStoredConnections(expectedCount: number): Promise<DbConnection[]> {
     const file = path.join(workspacePath, '.driftLocator', 'system', 'connections.json');
-    await waitFor(() => {
-      if (!fs.existsSync(file)) {
-        return false;
-      }
-      const stored = JSON.parse(fs.readFileSync(file, 'utf-8')) as DbConnection[];
-      return stored.length === expectedCount;
-    }, 30_000, `Expected ${expectedCount} stored connections`);
+    await waitFor(
+      () => {
+        if (!fs.existsSync(file)) {
+          return false;
+        }
+        const stored = JSON.parse(fs.readFileSync(file, 'utf-8')) as DbConnection[];
+        return stored.length === expectedCount;
+      },
+      30_000,
+      `Expected ${expectedCount} stored connections`
+    );
 
     return JSON.parse(fs.readFileSync(file, 'utf-8')) as DbConnection[];
   }
 
   async function waitForLatestReportDir(): Promise<string> {
     const driftDir = path.join(workspacePath, '.driftLocator');
-    await waitFor(() => {
-      if (!fs.existsSync(driftDir)) {
-        return false;
-      }
-      return fs
-        .readdirSync(driftDir, { withFileTypes: true })
-        .some((entry) => entry.isDirectory() && entry.name !== 'system');
-    }, 30_000, 'Comparison report directory was not created');
+    await waitFor(
+      () => {
+        if (!fs.existsSync(driftDir)) {
+          return false;
+        }
+        return fs
+          .readdirSync(driftDir, { withFileTypes: true })
+          .some((entry) => entry.isDirectory() && entry.name !== 'system');
+      },
+      30_000,
+      'Comparison report directory was not created'
+    );
 
     const dirs = fs
       .readdirSync(driftDir, { withFileTypes: true })

@@ -172,10 +172,12 @@ describe('MySQL integration', () => {
     expect(
       usersTable?.children?.some((child) => child.type === 'COLUMN' && child.name === 'email')
     ).toBe(true);
-    expect(usersTable?.children?.some((child) => child.type === 'INDEX' && !!child.name)).toBe(true);
-    expect(
-      usersTable?.children?.some((child) => child.type === 'CONSTRAINT' && !!child.name)
-    ).toBe(true);
+    expect(usersTable?.children?.some((child) => child.type === 'INDEX' && !!child.name)).toBe(
+      true
+    );
+    expect(usersTable?.children?.some((child) => child.type === 'CONSTRAINT' && !!child.name)).toBe(
+      true
+    );
     expect(usersTable?.objectName).toBe('users');
 
     const auditTable = schema.objects.find(
@@ -185,16 +187,24 @@ describe('MySQL integration', () => {
     expect(auditTable?.objectName).toBe('audit_log');
 
     expect(
-      schema.objects.some((object) => object.type === 'FUNCTION' && object.objectName === 'user_count')
+      schema.objects.some(
+        (object) => object.type === 'FUNCTION' && object.objectName === 'user_count'
+      )
     ).toBe(true);
     expect(
-      schema.objects.some((object) => object.type === 'PROCEDURE' && object.objectName === 'touch_users')
+      schema.objects.some(
+        (object) => object.type === 'PROCEDURE' && object.objectName === 'touch_users'
+      )
     ).toBe(true);
     expect(
-      schema.objects.some((object) => object.type === 'TRIGGER' && object.objectName === 'users_before_insert')
+      schema.objects.some(
+        (object) => object.type === 'TRIGGER' && object.objectName === 'users_before_insert'
+      )
     ).toBe(true);
     expect(
-      schema.objects.some((object) => object.type === 'EVENT' && object.objectName === 'prune_audit_log')
+      schema.objects.some(
+        (object) => object.type === 'EVENT' && object.objectName === 'prune_audit_log'
+      )
     ).toBe(true);
     expect(schema.objects.some((object) => object.type === 'GRANT' && !!object.name)).toBe(true);
     expect(schema.objects.some((object) => object.type === 'USER' && !!object.name)).toBe(true);

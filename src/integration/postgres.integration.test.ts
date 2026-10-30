@@ -21,7 +21,9 @@ describe('PostgreSQL integration', () => {
     };
   }
 
-  async function connectWithRetry(config: ConstructorParameters<typeof Client>[0]): Promise<Client> {
+  async function connectWithRetry(
+    config: ConstructorParameters<typeof Client>[0]
+  ): Promise<Client> {
     let lastError: unknown;
 
     for (let attempt = 1; attempt <= 15; attempt += 1) {

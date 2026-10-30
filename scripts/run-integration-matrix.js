@@ -15,6 +15,12 @@ const CONFIG = {
     defaultVersions: ['8.0', '8.4', '9.7'],
     scriptName: 'test:integration:mysql',
   },
+  sqlite: {
+    envName: 'SQLITE_VERSION',
+    listEnvName: 'SQLITE_VERSIONS',
+    defaultVersions: ['bundled', '3.54.1'],
+    scriptName: 'test:integration:sqlite',
+  },
 };
 
 function parseVersions(config) {
@@ -58,10 +64,10 @@ const target = process.argv[2];
 if (target === 'all') {
   runEngine('postgres');
   runEngine('mysql');
-  runScript('test:integration:sqlite');
+  runEngine('sqlite');
 } else if (target && CONFIG[target]) {
   runEngine(target);
 } else {
-  console.error('Usage: node scripts/run-integration-matrix.js <postgres|mysql|all>');
+  console.error('Usage: node scripts/run-integration-matrix.js <postgres|mysql|sqlite|all>');
   process.exit(1);
 }

@@ -14,6 +14,7 @@ function getVscodeModule():
   | undefined {
   try {
     // Keep logger usable in plain Node/Jest environments where `vscode` is unavailable.
+    // eslint-disable-next-line @typescript-eslint/no-var-requires -- Load the optional VS Code API synchronously only when logging.
     return require('vscode') as {
       window?: {
         createOutputChannel?: (name: string) => OutputChannelLike;
@@ -41,7 +42,9 @@ function getOutputChannel(): OutputChannelLike {
  * In test environments, logError/logWarn write to console.error/console.warn
  * so Jest can surface unexpected errors more prominently.
  */
-const isTestEnv = typeof process !== 'undefined' && (process.env?.NODE_ENV === 'test' || process.env?.JEST_INTEGRATION === '1');
+const isTestEnv =
+  typeof process !== 'undefined' &&
+  (process.env?.NODE_ENV === 'test' || process.env?.JEST_INTEGRATION === '1');
 
 function getErrorOutputChannel(): OutputChannelLike {
   if (!isTestEnv) {

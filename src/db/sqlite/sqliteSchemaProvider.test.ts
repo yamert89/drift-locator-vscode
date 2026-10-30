@@ -5,8 +5,21 @@ import sqlite3 from 'sqlite3';
 import { open } from 'sqlite';
 import { compareSchemas } from '../../core/schemaComparator';
 import { DatabaseType, DbConnection } from '../../core/types';
+import * as logger from '../../services/logger';
 import { SqliteConnectionTester } from './sqliteConnectionTester';
 import { SqliteSchemaProvider } from './sqliteSchemaProvider';
+
+beforeAll(async () => {
+  if (process.env.SQLITE_EXPECTED_VERSION) {
+    const database = await open({ filename: ':memory:', driver: sqlite3.Database });
+    try {
+      const row = await database.get<{ version: string }>('SELECT sqlite_version() AS version');
+      expect(row?.version).toBe(process.env.SQLITE_EXPECTED_VERSION);
+    } finally {
+      await database.close();
+    }
+  }
+});
 
 async function createDatabase(
   filePath: string,
@@ -50,8 +63,26 @@ function sqliteConnection(filePath: string): DbConnection {
 describe('SqliteConnectionTester', () => {
   const tester = new SqliteConnectionTester();
 
+  async function expectRejectedConnection(filePath: string, expectedError: unknown): Promise<void> {
+    const connection = sqliteConnection(filePath);
+    const logErrorSpy = jest.spyOn(logger, 'logError').mockImplementationOnce(() => {});
+
+    try {
+      await expect(tester.testConnection(connection)).resolves.toBe(false);
+      expect(logErrorSpy).toHaveBeenCalledTimes(1);
+      expect(logErrorSpy).toHaveBeenCalledWith('SQLite connection test failed', expectedError, {
+        connection: logger.sanitizeConnection(connection),
+      });
+    } finally {
+      logErrorSpy.mockRestore();
+    }
+  }
+
   it('accepts readable sqlite files', async () => {
-    const filePath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'drift-sqlite-')), 'db.sqlite');
+    const filePath = path.join(
+      fs.mkdtempSync(path.join(os.tmpdir(), 'drift-sqlite-')),
+      'db.sqlite'
+    );
     await createDatabase(filePath, ['CREATE TABLE sample (id INTEGER PRIMARY KEY)']);
 
     await expect(tester.testConnection(sqliteConnection(filePath))).resolves.toBe(true);
@@ -60,13 +91,21 @@ describe('SqliteConnectionTester', () => {
   it('rejects missing paths', async () => {
     const filePath = path.join(os.tmpdir(), `missing-${Date.now()}.sqlite`);
 
-    await expect(tester.testConnection(sqliteConnection(filePath))).resolves.toBe(false);
+    await expectRejectedConnection(
+      filePath,
+      expect.objectContaining({ message: `SQLite database file does not exist: ${filePath}` })
+    );
   });
 
   it('rejects non-file paths', async () => {
     const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'drift-sqlite-dir-'));
 
-    await expect(tester.testConnection(sqliteConnection(directory))).resolves.toBe(false);
+    await expectRejectedConnection(
+      directory,
+      expect.objectContaining({
+        message: `SQLite database path must point to a file: ${directory}`,
+      })
+    );
   });
 
   it('rejects unreadable files', async () => {
@@ -78,7 +117,7 @@ describe('SqliteConnectionTester', () => {
     fs.chmodSync(filePath, 0o000);
 
     try {
-      await expect(tester.testConnection(sqliteConnection(filePath))).resolves.toBe(false);
+      await expectRejectedConnection(filePath, expect.objectContaining({ code: 'EACCES' }));
     } finally {
       fs.chmodSync(filePath, 0o644);
     }
@@ -89,7 +128,10 @@ describe('SqliteSchemaProvider', () => {
   const provider = new SqliteSchemaProvider();
 
   it('fetches tables columns indexes foreign keys views and triggers', async () => {
-    const filePath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'drift-sqlite-')), 'db.sqlite');
+    const filePath = path.join(
+      fs.mkdtempSync(path.join(os.tmpdir(), 'drift-sqlite-')),
+      'db.sqlite'
+    );
     await createDatabase(filePath, [
       `
         CREATE TABLE departments (
@@ -108,7 +150,7 @@ describe('SqliteSchemaProvider', () => {
         ) STRICT
       `,
       'CREATE UNIQUE INDEX idx_employees_email ON employees(email)',
-      "CREATE INDEX idx_employees_domain_expr ON employees(substr(email, 1, 3)) WHERE email IS NOT NULL",
+      'CREATE INDEX idx_employees_domain_expr ON employees(substr(email, 1, 3)) WHERE email IS NOT NULL',
       'CREATE VIEW employee_view AS SELECT id, email FROM employees',
       `
         CREATE TRIGGER employees_ai
@@ -137,12 +179,15 @@ describe('SqliteSchemaProvider', () => {
     expect(employeesTable).toBeDefined();
     expect((employeesTable as any).strict).toBe(true);
     expect((employeesTable as any).createSql).toContain('CHECK');
-    expect((employeesTable as any).children.some((child: any) => child.name === 'email_domain' && child.hidden > 0)).toBe(
-      true
-    );
     expect(
       (employeesTable as any).children.some(
-        (child: any) => child.type === 'INDEX' && child.name === 'idx_employees_domain_expr' && child.isPartial
+        (child: any) => child.name === 'email_domain' && child.hidden > 0
+      )
+    ).toBe(true);
+    expect(
+      (employeesTable as any).children.some(
+        (child: any) =>
+          child.type === 'INDEX' && child.name === 'idx_employees_domain_expr' && child.isPartial
       )
     ).toBe(true);
     expect(
@@ -190,8 +235,13 @@ describe('SqliteSchemaProvider', () => {
   });
 
   it('ignores internal sqlite objects', async () => {
-    const filePath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'drift-sqlite-')), 'db.sqlite');
-    await createDatabase(filePath, ['CREATE TABLE sample (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT)']);
+    const filePath = path.join(
+      fs.mkdtempSync(path.join(os.tmpdir(), 'drift-sqlite-')),
+      'db.sqlite'
+    );
+    await createDatabase(filePath, [
+      'CREATE TABLE sample (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT)',
+    ]);
 
     const schema = await provider.fetchSchema(sqliteConnection(filePath));
 
